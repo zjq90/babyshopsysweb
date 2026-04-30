@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>育儿知识 - 母婴店收银系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; }
+        body { background-color: #f5f7fa; font-family: 'Microsoft YaHei', sans-serif; }
+        .sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%); color: #fff; overflow-y: auto; z-index: 1000; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-header h4 { margin: 0; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .sidebar-menu { padding: 10px 0; }
+        .menu-item { padding: 12px 20px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.8); text-decoration: none; }
+        .menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.1); color: #fff; border-left: 3px solid #3498db; }
+        .menu-item i { font-size: 18px; width: 24px; }
+        .menu-group-title { padding: 15px 20px 8px; font-size: 12px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .main-content { margin-left: 240px; min-height: 100vh; }
+        .top-navbar { background: #fff; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .top-navbar h5 { margin: 0; color: #2c3e50; font-weight: bold; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #3498db, #2980b9); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; }
+        .content-area { padding: 30px; }
+        .card { border: none; border-radius: 10px; box-shadow: 0 2px 15px rgba(0,0,0,0.03); }
+        .card-header { background: #fff; border-bottom: 1px solid #eee; padding: 18px 25px; border-radius: 10px 10px 0 0 !important; }
+        .card-header h6 { margin: 0; font-weight: bold; color: #2c3e50; }
+        .btn-primary { background: linear-gradient(135deg, #3498db, #2980b9); border: none; border-radius: 8px; padding: 8px 20px; }
+        .btn-success { background: linear-gradient(135deg, #27ae60, #2ecc71); border: none; border-radius: 8px; padding: 8px 20px; }
+        .table th { background: #f8f9fa; border-bottom: 2px solid #e9ecef; font-weight: 600; color: #2c3e50; }
+        .table td { vertical-align: middle; }
+        .table tr:hover { background: #f8f9fa; }
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .search-box { background: #f8f9fa; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .form-control, .form-select { border-radius: 8px; border: 1px solid #e9ecef; }
+        .pagination .page-link { border-radius: 8px; margin: 0 2px; color: #2c3e50; }
+        .pagination .page-item.active .page-link { background: linear-gradient(135deg, #3498db, #2980b9); border-color: #3498db; }
+        .action-btn { padding: 4px 10px; font-size: 12px; border-radius: 6px; margin: 0 2px; }
+        .modal-content { border-radius: 12px; border: none; }
+        .alert-info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        .article-card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 15px rgba(0,0,0,0.03); transition: all 0.3s; }
+        .article-card:hover { box-shadow: 0 5px 20px rgba(0,0,0,0.08); transform: translateY(-2px); }
+        .article-title { font-weight: bold; color: #2c3e50; margin-bottom: 10px; }
+        .article-meta { color: #6c757d; font-size: 13px; margin-bottom: 12px; }
+        .article-content { color: #495057; line-height: 1.8; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header"><h4><i class="bi bi-bag-heart"></i> 爱婴坊</h4></div>
+        <div class="sidebar-menu">
+            <div class="menu-group-title">收银管理</div>
+            <a href="/cashier" class="menu-item"><i class="bi bi-cash-coin"></i><span>收银台</span></a>
+            <a href="/" class="menu-item"><i class="bi bi-house"></i><span>返回首页</span></a>
+            <div class="menu-group-title">会员管理</div>
+            <a href="/member/list" class="menu-item"><i class="bi bi-people"></i><span>会员列表</span></a>
+            <a href="/baby/list" class="menu-item"><i class="bi bi-eyeglasses"></i><span>宝宝档案</span></a>
+            <a href="/level/list" class="menu-item"><i class="bi bi-award"></i><span>会员等级</span></a>
+            <div class="menu-group-title">营销管理</div>
+            <a href="/recharge/list" class="menu-item"><i class="bi bi-wallet2"></i><span>储值管理</span></a>
+            <a href="/coupon/list" class="menu-item"><i class="bi bi-ticket-perforated"></i><span>优惠券管理</span></a>
+            <a href="/point/list" class="menu-item"><i class="bi bi-gem"></i><span>积分管理</span></a>
+            <div class="menu-group-title">商品管理</div>
+            <a href="/product/list" class="menu-item"><i class="bi bi-box-seam"></i><span>商品列表</span></a>
+            <a href="/product/category/list" class="menu-item"><i class="bi bi-folder"></i><span>商品分类</span></a>
+            <div class="menu-group-title">智能关怀</div>
+            <a href="/care/list" class="menu-item"><i class="bi bi-bell"></i><span>关怀提醒</span></a>
+            <a href="/parenting/list" class="menu-item active"><i class="bi bi-book"></i><span>育儿知识</span></a>
+            <div class="menu-group-title">系统管理</div>
+            <a href="/config/list" class="menu-item"><i class="bi bi-gear"></i><span>系统配置</span></a>
+            <a href="/hardware/list" class="menu-item"><i class="bi bi-printer"></i><span>硬件配置</span></a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-navbar">
+            <h5><i class="bi bi-book"></i> 育儿知识</h5>
+            <div class="user-info">
+                <span style="color: #7f8c8d; font-size: 14px;"><i class="bi bi-clock"></i> <span id="currentTime"></span></span>
+                <div class="user-avatar">管</div>
+            </div>
+        </div>
+        
+        <div class="content-area">
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <i class="bi bi-info-circle"></i> <strong>提示：</strong>系统会根据宝宝月龄自动匹配相关育儿知识，帮助服务人员为会员提供专业的育儿建议。
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="search-box">
+                <form class="row g-3">
+                    <div class="col-md-3"><input type="text" class="form-control" id="keyword" placeholder="搜索标题/内容"></div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="category">
+                            <option value="">全部分类</option>
+                            <option value="feeding">喂养知识</option>
+                            <option value="health">健康护理</option>
+                            <option value="sleep">睡眠指导</option>
+                            <option value="develop">发育成长</option>
+                            <option value="safety">安全防护</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="suitableAgeStart">
+                            <option value="">适用月龄</option>
+                            <option value="0">0-3个月</option>
+                            <option value="3">3-6个月</option>
+                            <option value="6">6-12个月</option>
+                            <option value="12">1-2岁</option>
+                            <option value="24">2-3岁</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <button type="button" class="btn btn-primary" onclick="searchKnowledge()"><i class="bi bi-search"></i> 搜索</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetSearch()"><i class="bi bi-arrow-counterclockwise"></i> 重置</button>
+                        <button type="button" class="btn btn-success float-end" data-bs-toggle="modal" data-bs-target="#addKnowledgeModal">
+                            <i class="bi bi-plus-lg"></i> 新增知识
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="row" id="knowledgeList">
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-footer d-flex justify-content-between align-items-center">
+                    <div class="text-muted" id="pageInfo">共 0 条数据</div>
+                    <nav><ul class="pagination mb-0" id="pagination"></ul></nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addKnowledgeModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-lg"></i> 新增育儿知识</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="addKnowledgeForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">标题 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="title" required placeholder="请输入标题">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">分类</label>
+                                <select class="form-select" name="category">
+                                    <option value="feeding">喂养知识</option>
+                                    <option value="health">健康护理</option>
+                                    <option value="sleep">睡眠指导</option>
+                                    <option value="develop">发育成长</option>
+                                    <option value="safety">安全防护</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">适用月龄(起)</label>
+                                <input type="number" class="form-control" name="suitableAgeStart" value="0" placeholder="月">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">适用月龄(止)</label>
+                                <input type="number" class="form-control" name="suitableAgeEnd" value="36" placeholder="月">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">内容 <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="content" rows="6" required placeholder="请输入育儿知识内容"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">排序</label>
+                            <input type="number" class="form-control" name="sort" value="0" placeholder="数字越小越靠前">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 6;
+        let useMockData = false;
+        
+        const mockKnowledge = [
+            {
+                id: 1, title: '新生儿喂养指南', category: 'feeding', 
+                suitableAgeStart: 0, suitableAgeEnd: 3, viewCount: 156,
+                content: '新生儿的喂养是新手爸妈最关心的问题之一。以下是一些喂养建议：\n\n1. 母乳喂养是最佳选择\n2. 按需喂养，不要严格按时间\n3. 注意正确的喂养姿势\n4. 喂奶后拍嗝防止吐奶',
+                status: 1, sort: 1
+            },
+            {
+                id: 2, title: '宝宝湿疹护理要点', category: 'health', 
+                suitableAgeStart: 0, suitableAgeEnd: 12, viewCount: 234,
+                content: '宝宝湿疹是常见的皮肤问题，正确护理很重要：\n\n1. 保持皮肤清洁干燥\n2. 使用温和的婴儿护肤品\n3. 避免过热和出汗\n4. 穿纯棉衣物，避免化纤材质\n5. 严重时及时就医',
+                status: 1, sort: 2
+            },
+            {
+                id: 3, title: '如何培养宝宝良好的睡眠习惯', category: 'sleep', 
+                suitableAgeStart: 0, suitableAgeEnd: 24, viewCount: 189,
+                content: '良好的睡眠对宝宝的成长发育至关重要：\n\n1. 建立固定的睡眠时间\n2. 创建安静、舒适的睡眠环境\n3. 建立睡前仪式（如洗澡、讲故事）\n4. 避免睡前过度兴奋\n5. 白天适当活动，避免睡太多',
+                status: 1, sort: 3
+            },
+            {
+                id: 4, title: '6个月宝宝辅食添加指南', category: 'feeding', 
+                suitableAgeStart: 6, suitableAgeEnd: 12, viewCount: 321,
+                content: '宝宝6个月后可以开始添加辅食：\n\n1. 从单一谷物开始（如高铁米粉）\n2. 逐步添加蔬菜泥、水果泥\n3. 一次只添加一种新食物，观察是否过敏\n4. 保持食物的原味，不添加糖盐\n5. 遵循由稀到稠、由细到粗的原则',
+                status: 1, sort: 4
+            },
+            {
+                id: 5, title: '宝宝大动作发育时间表', category: 'develop', 
+                suitableAgeStart: 0, suitableAgeEnd: 24, viewCount: 278,
+                content: '宝宝大动作发育参考：\n\n- 3个月：抬头\n- 6个月：坐\n- 9个月：爬\n- 12个月：站\n- 15-18个月：走\n- 24个月：跑、跳\n\n注意：每个宝宝发育节奏不同，如有明显延迟请咨询医生。',
+                status: 1, sort: 5
+            },
+            {
+                id: 6, title: '婴幼儿居家安全注意事项', category: 'safety', 
+                suitableAgeStart: 0, suitableAgeEnd: 36, viewCount: 198,
+                content: '宝宝居家安全是每位家长必须重视的：\n\n1. 家具边角用防护条包裹\n2. 电源插座加装保护盖\n3. 抽屉和柜门安装安全锁\n4. 窗户安装防护栏\n5. 热水壶、刀具等危险物品放在宝宝够不到的地方\n6. 定期检查玩具是否有小零件脱落',
+                status: 1, sort: 6
+            }
+        ];
+
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleString('zh-CN', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            document.getElementById('currentTime').textContent = timeStr;
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        function getMockData() {
+            const keyword = $('#keyword').val().toLowerCase();
+            const category = $('#category').val();
+            
+            let filtered = mockKnowledge.filter(k => {
+                let match = true;
+                if (keyword) {
+                    match = match && (
+                        (k.title && k.title.toLowerCase().indexOf(keyword) >= 0) ||
+                        (k.content && k.content.toLowerCase().indexOf(keyword) >= 0)
+                    );
+                }
+                if (category) {
+                    match = match && (k.category == category);
+                }
+                return match;
+            });
+
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const rows = filtered.slice(start, end);
+            return {total: filtered.length, rows: rows, pageNum: currentPage, pageSize: pageSize, pages: Math.ceil(filtered.length / pageSize)};
+        }
+
+        function loadKnowledge() {
+            $.ajax({
+                url: '/parenting/page',
+                method: 'GET',
+                data: {pageNum: currentPage, pageSize: pageSize},
+                success: function(res) {
+                    useMockData = false;
+                    renderList(res);
+                    renderPagination(res);
+                },
+                error: function() {
+                    useMockData = true;
+                    renderList(getMockData());
+                    renderPagination(getMockData());
+                }
+            });
+        }
+
+        function renderList(data) {
+            const rows = data.rows || [];
+            if (rows.length === 0) {
+                $('#knowledgeList').html('<div class="col-12"><div class="text-center text-muted py-4">暂无育儿知识数据</div></div>');
+                return;
+            }
+
+            const categoryNames = {
+                feeding: {name: '喂养知识', class: 'badge-success', icon: 'bi-cup'},
+                health: {name: '健康护理', class: 'badge-info', icon: 'bi-heart-pulse'},
+                sleep: {name: '睡眠指导', class: 'badge-warning', icon: 'bi-moon'},
+                develop: {name: '发育成长', class: 'badge-primary', icon: 'bi-graph-up'},
+                safety: {name: '安全防护', class: 'badge-danger', icon: 'bi-shield-check'}
+            };
+
+            let html = '';
+            rows.forEach(function(k) {
+                const category = categoryNames[k.category] || {name: '其他', class: 'badge-secondary', icon: 'bi-book'};
+                const ageRange = `适合${k.suitableAgeStart}-${k.suitableAgeEnd}个月宝宝`;
+
+                html += `
+                    <div class="col-md-6">
+                        <div class="article-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="badge ${category.class}"><i class="bi ${category.icon}"></i> ${category.name}</span>
+                                <div class="text-muted small">
+                                    <i class="bi bi-eye"></i> ${k.viewCount || 0}次阅读
+                                </div>
+                            </div>
+                            <h5 class="article-title">${k.title || '-'}</h5>
+                            <div class="article-meta">
+                                <i class="bi bi-calendar-check"></i> ${ageRange}
+                            </div>
+                            <p class="article-content" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+                                ${k.content || '-'}
+                            </p>
+                            <div class="d-flex justify-content-end gap-2 mt-3">
+                                <button class="btn btn-sm btn-outline-primary action-btn" onclick="viewKnowledge(${k.id})"><i class="bi bi-eye"></i> 查看</button>
+                                <button class="btn btn-sm btn-outline-warning action-btn" onclick="editKnowledge(${k.id})"><i class="bi bi-pencil"></i> 编辑</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            $('#knowledgeList').html(html);
+        }
+
+        function renderPagination(data) {
+            const total = data.total || 0;
+            const pageNum = data.pageNum || 1;
+            const pages = data.pages || 1;
+
+            $('#pageInfo').text(`共 ${total} 条数据`);
+            if (pages <= 1) { $('#pagination').html(''); return; }
+
+            let html = '';
+            html += `<li class="page-item ${pageNum <= 1 ? 'disabled' : ''}"><a class="page-link" href="#" onclick="goPage(${pageNum - 1})"><i class="bi bi-chevron-left"></i></a></li>`;
+            for (let i = 1; i <= pages; i++) {
+                if (i === 1 || i === pages || (i >= pageNum - 2 && i <= pageNum + 2)) {
+                    html += `<li class="page-item ${i === pageNum ? 'active' : ''}"><a class="page-link" href="#" onclick="goPage(${i})">${i}</a></li>`;
+                }
+            }
+            html += `<li class="page-item ${pageNum >= pages ? 'disabled' : ''}"><a class="page-link" href="#" onclick="goPage(${pageNum + 1})"><i class="bi bi-chevron-right"></i></a></li>`;
+            $('#pagination').html(html);
+        }
+
+        function goPage(page) { currentPage = page; loadKnowledge(); return false; }
+        function searchKnowledge() { currentPage = 1; loadKnowledge(); }
+        function resetSearch() { $('#keyword').val(''); $('#category').val(''); $('#suitableAgeStart').val(''); currentPage = 1; loadKnowledge(); }
+        function viewKnowledge(id) { alert('查看详情功能开发中...'); }
+        function editKnowledge(id) { alert('编辑功能开发中...'); }
+
+        $('#addKnowledgeForm').submit(function(e) {
+            e.preventDefault();
+            alert('新增育儿知识功能开发中...');
+        });
+
+        loadKnowledge();
+    </script>
+</body>
+</html>

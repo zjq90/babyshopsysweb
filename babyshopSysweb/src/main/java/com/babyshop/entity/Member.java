@@ -1,55 +1,41 @@
 package com.babyshop.entity;
 
+import com.babyshop.common.BaseEntity;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import lombok.EqualsAndHashCode;
 
-import javax.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 @Data
-@Entity
-@Table(name = "member")
-public class Member {
-    
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
-    @Column(name = "member_no", nullable = false, unique = true)
+@EqualsAndHashCode(callSuper = true)
+@TableName("member")
+public class Member extends BaseEntity {
+    private static final long serialVersionUID = 1L;
+
     private String memberNo;
-    
-    @Column(name = "name")
-    private String name;
-    
-    @Column(name = "phone")
+    private String memberName;
     private String phone;
-    
-    @Column(name = "gender")
     private Integer gender;
-    
-    @Column(name = "birthday")
     private LocalDate birthday;
-    
-    @Column(name = "balance", precision = 10, scale = 2)
-    private BigDecimal balance;
-    
-    @Column(name = "points")
-    private Integer points;
-    
-    @Column(name = "level")
-    private Integer level;
-    
-    @Column(name = "status")
+    private String idCard;
+    private String email;
+    private String address;
+    private Long levelId;
+    private Integer totalPoints;
+    private Integer availablePoints;
+    private BigDecimal totalBalance;
+    private BigDecimal totalRecharge;
+    private BigDecimal totalConsume;
+    private Integer consumeCount;
+    private String source;
+    private String remark;
     private Integer status;
-    
-    @CreationTimestamp
-    @Column(name = "create_time", updatable = false)
-    private LocalDateTime createTime;
-    
-    @UpdateTimestamp
-    @Column(name = "update_time")
-    private LocalDateTime updateTime;
+
+    @TableField(exist = false)
+    private String levelName;
+    @TableField(exist = false)
+    private BigDecimal discountRate;
 }

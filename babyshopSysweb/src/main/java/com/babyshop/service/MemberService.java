@@ -1,46 +1,27 @@
 package com.babyshop.service;
 
+import com.babyshop.common.PageResult;
+import com.babyshop.common.Result;
 import com.babyshop.entity.Member;
+import com.baomidou.mybatisplus.extension.service.IService;
 
-import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
-public interface MemberService {
+public interface MemberService extends IService<Member> {
     
-    Optional<Member> findById(Long id);
+    PageResult<Member> getPage(Integer pageNum, Integer pageSize, String keyword, Long levelId, Integer status);
     
-    Optional<Member> findByMemberNo(String memberNo);
+    Member getDetail(Long id);
     
-    Optional<Member> findByPhone(String phone);
+    Result<Member> addMember(Member member);
     
-    List<Member> findAll();
+    Result<Member> updateMember(Member member);
     
-    List<Member> findByStatus(Integer status);
+    Result<?> deleteMember(List<Long> ids);
     
-    List<Member> searchByKeyword(String keyword);
+    Result<Member> getByPhone(String phone);
     
-    Member save(Member member);
+    Result<?> updatePoints(Long memberId, Integer points, String type, String description);
     
-    void deleteById(Long id);
-    
-    boolean existsByMemberNo(String memberNo);
-    
-    boolean existsByPhone(String phone);
-    
-    Member createMember(Member member);
-    
-    Member updateMember(Long id, Member member);
-    
-    boolean recharge(Long memberId, BigDecimal amount);
-    
-    boolean deductBalance(Long memberId, BigDecimal amount);
-    
-    boolean addPoints(Long memberId, Integer points);
-    
-    boolean deductPoints(Long memberId, Integer points);
-    
-    BigDecimal getPointsDeductionAmount(Integer points);
-    
-    String generateMemberNo();
+    Result<?> updateBalance(Long memberId, java.math.BigDecimal amount, String type);
 }

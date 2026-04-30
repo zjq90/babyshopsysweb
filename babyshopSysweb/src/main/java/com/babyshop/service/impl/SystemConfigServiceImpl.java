@@ -1,100 +1,83 @@
 package com.babyshop.service.impl;
 
+import cn.hutool.core.util.StrUtil;
+import com.babyshop.common.Result;
 import com.babyshop.entity.SystemConfig;
-import com.babyshop.repository.SystemConfigRepository;
+import com.babyshop.mapper.SystemConfigMapper;
 import com.babyshop.service.SystemConfigService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
-public class SystemConfigServiceImpl implements SystemConfigService {
-    
-    @Autowired
-    private SystemConfigRepository configRepository;
-    
+@RequiredArgsConstructor
+public class SystemConfigServiceImpl extends ServiceImpl<SystemConfigMapper, SystemConfig> implements SystemConfigService {
+
     @Override
-    public Optional<SystemConfig> findById(Long id) {
-        return configRepository.findById(id);
+    public List<SystemConfig> getAllConfigs() {
+        LambdaQueryWrapper<SystemConfig> wrapper = new LambdaQueryWrapper<>();
+        wrapper.orderByAsc(SystemConfig::getId);
+        return this.list(wrapper);
     }
-    
+
     @Override
-    public Optional<SystemConfig> findByConfigKey(String configKey) {
-        return configRepository.findByConfigKey(configKey);
+    public SystemConfig getByKey(String configKey) {
+        LambdaQueryWrapper<SystemConfig> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(SystemConfig::getConfigKey, configKey);
+        return this.getOne(wrapper);
     }
-    
+
     @Override
-    public List<SystemConfig> findAll() {
-        return configRepository.findAll();
+    public String getValueByKey(String configKey, String defaultValue) {
+        SystemConfig config = getByKey(configKey);
+        return config != null && StrUtil.isNotBlank(config.getConfigValue()) ? config.getConfigValue() : defaultValue;
     }
-    
+
     @Override
-    public List<SystemConfig> findByConfigCategory(String category) {
-        return configRepository.findByConfigCategory(category);
-    }
-    
-    @Override
-    public List<SystemConfig> findByConfigCategoryAndStatus(String category, Integer status) {
-        return configRepository.findByConfigCategoryAndStatus(category, status);
-    }
-    
-    @Override
-    public SystemConfig save(SystemConfig config) {
-        return configRepository.save(config);
-    }
-    
-    @Override
-    @Transactional
-    public void deleteById(Long id) {
-        configRepository.deleteById(id);
-    }
-    
-    @Override
-    public boolean existsByConfigKey(String configKey) {
-        return configRepository.existsByConfigKey(configKey);
-    }
-    
-    @Override
-    public String getConfigValue(String configKey, String defaultValue) {
-        Optional<SystemConfig> configOpt = configRepository.findByConfigKey(configKey);
-        return configOpt.map(SystemConfig::getConfigValue).orElse(defaultValue);
-    }
-    
-    @Override
-    public boolean getConfigValueAsBoolean(String configKey, boolean defaultValue) {
-        Optional<SystemConfig> configOpt = configRepository.findByConfigKey(configKey);
-        if (configOpt.isPresent()) {
-            String value = configOpt.get().getConfigValue();
-            return "true".equalsIgnoreCase(value) || "1".equals(value);
+    public Result<SystemConfig> addConfig(SystemConfig config) {
+        if (StrUtil.isBlank(config.getConfigKey())) {
+            return Result.error("配置键不能为空");
         }
-        return defaultValue;
+        if (StrUtil.isBlank(config.getConfigName())) {
+            return Result.error("配置名称不能为空");
+        }
+        
+        SystemConfig exist = getByKey(config.getConfigKey());
+        if (exist != null) {
+            return Result.error("配置键已存在");
+        }
+        
+        this.save(config);
+        return Result.success("添加成功", config);
     }
-    
+
     @Override
-    public int getConfigValueAsInt(String configKey, int defaultValue) {
-        Optional<SystemConfig> configOpt = configRepository.findByConfigKey(configKey);
-        if (configOpt.isPresent()) {
-            try {
-                return Integer.parseInt(configOpt.get().getConfigValue());
-            } catch (NumberFormatException e) {
-                return defaultValue;
+    public Result<SystemConfig> updateConfig(SystemConfig config) {
+        if (config.getId() == null) {
+            SystemConfig exist = getByKey(config.getConfigKey());
+            if (exist != null) {
+                exist.setConfigValue(config.getConfigValue());
+                exist.setDescription(config.getDescription());
+                this.updateById(exist);
+                return Result.success("更新成功", exist);
             }
+            return addConfig(config);
         }
-        return defaultValue;
+        
+        SystemConfig exist = this.getById(config.getId());
+        if (exist == null) {
+            return Result.error("配置不存在");
+        }
+        this.updateById(config);
+        return Result.success("更新成功", config);
     }
-    
+
     @Override
-    @Transactional
-    public SystemConfig updateConfigValue(Long id, String value) {
-        Optional<SystemConfig> configOpt = configRepository.findById(id);
-        if (!configOpt.isPresent()) {
-            throw new RuntimeException("配置不存在");
-        }
-        SystemConfig config = configOpt.get();
-        config.setConfigValue(value);
-        return configRepository.save(config);
+    public Result<?> deleteConfig(Long id) {
+        this.removeById(id);
+        return Result.success("删除成功");
     }
 }

@@ -1,95 +1,146 @@
 package com.babyshop.controller;
 
+import com.babyshop.common.PageResult;
 import com.babyshop.common.Result;
 import com.babyshop.entity.Product;
 import com.babyshop.entity.ProductCategory;
-import com.babyshop.entity.ProductSku;
+import com.babyshop.service.ProductCategoryService;
 import com.babyshop.service.ProductService;
-import com.babyshop.repository.ProductCategoryRepository;
-import com.babyshop.repository.ProductSkuRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @Controller
 @RequestMapping("/product")
+@RequiredArgsConstructor
 public class ProductController {
-    
-    @Autowired
-    private ProductService productService;
-    
-    @Autowired
-    private ProductCategoryRepository categoryRepository;
-    
-    @Autowired
-    private ProductSkuRepository skuRepository;
-    
-    @GetMapping("")
+
+    private final ProductService productService;
+    private final ProductCategoryService productCategoryService;
+
+    @GetMapping("/list")
     public String list(Model model) {
-        List<Product> products = productService.findAll();
-        model.addAttribute("products", products);
-        return "product/index";
+        model.addAttribute("pageTitle", "商品管理");
+        model.addAttribute("activeMenu", "product");
+        model.addAttribute("categories", productCategoryService.getAllCategories());
+        return "product/list";
     }
-    
+
     @GetMapping("/add")
     public String add(Model model) {
-        return "product/index";
+        model.addAttribute("pageTitle", "添加商品");
+        model.addAttribute("activeMenu", "product");
+        model.addAttribute("categories", productCategoryService.getAllCategories());
+        return "product/form";
     }
-    
+
     @GetMapping("/edit/{id}")
     public String edit(@PathVariable Long id, Model model) {
-        return "product/index";
+        Product product = productService.getDetail(id);
+        model.addAttribute("product", product);
+        model.addAttribute("pageTitle", "编辑商品");
+        model.addAttribute("activeMenu", "product");
+        model.addAttribute("categories", productCategoryService.getAllCategories());
+        return "product/form";
     }
-    
-    @PostMapping("/api/save")
-    @ResponseBody
-    public Result<Product> save(@RequestBody Product product) {
-        try {
-            if (product.getId() == null) {
-                Product saved = productService.createProduct(product);
-                return Result.success("添加成功", saved);
-            } else {
-                Product saved = productService.updateProduct(product.getId(), product);
-                return Result.success("修改成功", saved);
-            }
-        } catch (Exception e) {
-            return Result.error("保存失败：" + e.getMessage());
-        }
+
+    @GetMapping("/category/list")
+    public String categoryList(Model model) {
+        model.addAttribute("pageTitle", "商品分类管理");
+        model.addAttribute("activeMenu", "product-category");
+        return "product/category";
     }
-    
-    @PostMapping("/api/delete/{id}")
+
+    @GetMapping("/page")
     @ResponseBody
-    public Result<Void> delete(@PathVariable Long id) {
-        try {
-            productService.deleteById(id);
-            return Result.success();
-        } catch (Exception e) {
-            return Result.error("删除失败：" + e.getMessage());
-        }
+    public PageResult<Product> page(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize,
+            Long categoryId,
+            String keyword,
+            Integer status) {
+        return productService.getPage(pageNum, pageSize, categoryId, keyword, status);
     }
-    
-    @GetMapping("/api/{id}")
+
+    @GetMapping("/detail/{id}")
     @ResponseBody
-    public Result<Product> getById(@PathVariable Long id) {
-        Optional<Product> productOpt = productService.findById(id);
-        return productOpt.map(Result::success).orElseGet(() -> Result.error("商品不存在"));
+    public Result<Product> detail(@PathVariable Long id) {
+        Product product = productService.getDetail(id);
+        return Result.success(product);
     }
-    
-    @GetMapping("/api/search")
+
+    @GetMapping("/category/{categoryId}")
     @ResponseBody
-    public Result<List<Product>> search(@RequestParam String keyword) {
-        List<Product> products = productService.searchByKeyword(keyword);
-        return Result.success(products);
+    public List<Product> getByCategoryId(@PathVariable Long categoryId) {
+        return productService.getByCategoryId(categoryId);
     }
-    
-    @GetMapping("/api/skus/{productId}")
+
+    @GetMapping("/hot")
     @ResponseBody
-    public Result<List<ProductSku>> getSkusByProductId(@PathVariable Long productId) {
-        List<ProductSku> skus = skuRepository.findByProductId(productId);
-        return Result.success(skus);
+    public List<Product> getHotProducts() {
+        return productService.getHotProducts();
+    }
+
+    @GetMapping("/new")
+    @ResponseBody
+    public List<Product> getNewProducts() {
+        return productService.getNewProducts();
+    }
+
+    @PostMapping("/add")
+    @ResponseBody
+    public Result<Product> add(@RequestBody Product product) {
+        return productService.addProduct(product);
+    }
+
+    @PostMapping("/update")
+    @ResponseBody
+    public Result<Product> update(@RequestBody Product product) {
+        return productService.updateProduct(product);
+    }
+
+    @PostMapping("/delete")
+    @ResponseBody
+    public Result<?> delete(@RequestBody List<Long> ids) {
+        return productService.deleteProduct(ids);
+    }
+
+    @PostMapping("/stock/update")
+    @ResponseBody
+    public Result<?> updateStock(Long id, Integer stock) {
+        return productService.updateStock(id, stock);
+    }
+
+    @GetMapping("/category/tree")
+    @ResponseBody
+    public List<ProductCategory> categoryTree() {
+        return productCategoryService.getTree();
+    }
+
+    @GetMapping("/category/all")
+    @ResponseBody
+    public List<ProductCategory> categoryAll() {
+        return productCategoryService.getAllCategories();
+    }
+
+    @PostMapping("/category/add")
+    @ResponseBody
+    public Result<ProductCategory> addCategory(@RequestBody ProductCategory category) {
+        return productCategoryService.addCategory(category);
+    }
+
+    @PostMapping("/category/update")
+    @ResponseBody
+    public Result<ProductCategory> updateCategory(@RequestBody ProductCategory category) {
+        return productCategoryService.updateCategory(category);
+    }
+
+    @PostMapping("/category/delete/{id}")
+    @ResponseBody
+    public Result<?> deleteCategory(@PathVariable Long id) {
+        return productCategoryService.deleteCategory(id);
     }
 }

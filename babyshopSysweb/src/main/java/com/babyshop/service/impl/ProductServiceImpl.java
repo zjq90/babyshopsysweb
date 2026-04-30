@@ -1,175 +1,152 @@
 package com.babyshop.service.impl;
 
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
+import com.babyshop.common.PageResult;
+import com.babyshop.common.Result;
 import com.babyshop.entity.Product;
-import com.babyshop.entity.ProductSku;
-import com.babyshop.repository.ProductRepository;
-import com.babyshop.repository.ProductSkuRepository;
+import com.babyshop.entity.ProductCategory;
+import com.babyshop.mapper.ProductCategoryMapper;
+import com.babyshop.mapper.ProductMapper;
 import com.babyshop.service.ProductService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 @Service
-public class ProductServiceImpl implements ProductService {
-    
-    @Autowired
-    private ProductRepository productRepository;
-    
-    @Autowired
-    private ProductSkuRepository productSkuRepository;
-    
+@RequiredArgsConstructor
+public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> implements ProductService {
+
+    private final ProductCategoryMapper categoryMapper;
+
     @Override
-    public Optional<Product> findById(Long id) {
-        return productRepository.findById(id);
-    }
-    
-    @Override
-    public Optional<Product> findByProductCode(String productCode) {
-        return productRepository.findByProductCode(productCode);
-    }
-    
-    @Override
-    public Optional<Product> findByBarcode(String barcode) {
-        return productRepository.findByBarcode(barcode);
-    }
-    
-    @Override
-    public List<Product> findAll() {
-        return productRepository.findAll();
-    }
-    
-    @Override
-    public List<Product> findByCategoryId(Long categoryId) {
-        return productRepository.findByCategoryId(categoryId);
-    }
-    
-    @Override
-    public List<Product> findByStatus(Integer status) {
-        return productRepository.findByStatus(status);
-    }
-    
-    @Override
-    public List<Product> searchByKeyword(String keyword) {
-        return productRepository.searchByKeyword(keyword);
-    }
-    
-    @Override
-    public Product save(Product product) {
-        return productRepository.save(product);
-    }
-    
-    @Override
-    @Transactional
-    public void deleteById(Long id) {
-        productRepository.deleteById(id);
-    }
-    
-    @Override
-    public boolean existsByProductCode(String productCode) {
-        return productRepository.existsByProductCode(productCode);
-    }
-    
-    @Override
-    @Transactional
-    public Product createProduct(Product product) {
-        if (existsByProductCode(product.getProductCode())) {
-            throw new RuntimeException("商品编码已存在");
-        }
-        product.setStatus(product.getStatus() != null ? product.getStatus() : 1);
-        product.setHasSpec(product.getHasSpec() != null ? product.getHasSpec() : 0);
-        return productRepository.save(product);
-    }
-    
-    @Override
-    @Transactional
-    public Product updateProduct(Long id, Product product) {
-        Optional<Product> existingProductOpt = productRepository.findById(id);
-        if (!existingProductOpt.isPresent()) {
-            throw new RuntimeException("商品不存在");
-        }
-        Product existingProduct = existingProductOpt.get();
+    public PageResult<Product> getPage(Integer pageNum, Integer pageSize, Long categoryId, String keyword, Integer status) {
+        Page<Product> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
         
-        if (product.getName() != null) {
-            existingProduct.setName(product.getName());
+        if (categoryId != null && categoryId > 0) {
+            wrapper.eq(Product::getCategoryId, categoryId);
         }
-        if (product.getBarcode() != null) {
-            existingProduct.setBarcode(product.getBarcode());
+        if (StrUtil.isNotBlank(keyword)) {
+            wrapper.and(w -> w.like(Product::getProductName, keyword)
+                    .or().like(Product::getBarCode, keyword)
+                    .or().like(Product::getProductNo, keyword));
         }
-        if (product.getCategoryId() != null) {
-            existingProduct.setCategoryId(product.getCategoryId());
+        if (status != null) {
+            wrapper.eq(Product::getStatus, status);
         }
-        if (product.getUnit() != null) {
-            existingProduct.setUnit(product.getUnit());
-        }
-        if (product.getBrand() != null) {
-            existingProduct.setBrand(product.getBrand());
-        }
-        if (product.getDescription() != null) {
-            existingProduct.setDescription(product.getDescription());
-        }
-        if (product.getBasePrice() != null) {
-            existingProduct.setBasePrice(product.getBasePrice());
-        }
-        if (product.getCostPrice() != null) {
-            existingProduct.setCostPrice(product.getCostPrice());
-        }
-        if (product.getStatus() != null) {
-            existingProduct.setStatus(product.getStatus());
-        }
-        if (product.getHasSpec() != null) {
-            existingProduct.setHasSpec(product.getHasSpec());
-        }
+        wrapper.orderByDesc(Product::getCreateTime);
         
-        return productRepository.save(existingProduct);
-    }
-    
-    @Override
-    public Object searchByBarcodeOrCode(String code) {
-        Map<String, Object> result = new HashMap<>();
+        Page<Product> result = this.page(page, wrapper);
         
-        Optional<ProductSku> skuOpt = productSkuRepository.findBySkuCodeOrBarcode(code);
-        if (skuOpt.isPresent()) {
-            ProductSku sku = skuOpt.get();
-            Optional<Product> productOpt = productRepository.findById(sku.getProductId());
-            if (productOpt.isPresent()) {
-                Product product = productOpt.get();
-                result.put("type", "sku");
-                result.put("product", product);
-                result.put("sku", sku);
-                return result;
+        for (Product product : result.getRecords()) {
+            if (product.getCategoryId() != null) {
+                ProductCategory category = categoryMapper.selectById(product.getCategoryId());
+                if (category != null) {
+                    product.setCategoryName(category.getCategoryName());
+                }
             }
         }
         
-        Optional<Product> productByBarcode = productRepository.findByBarcode(code);
-        if (productByBarcode.isPresent()) {
-            Product product = productByBarcode.get();
-            List<ProductSku> skus = productSkuRepository.findByProductId(product.getId());
-            result.put("type", product.getHasSpec() == 1 ? "product_with_spec" : "product_no_spec");
-            result.put("product", product);
-            result.put("skus", skus);
-            return result;
-        }
-        
-        Optional<Product> productByCode = productRepository.findByProductCode(code);
-        if (productByCode.isPresent()) {
-            Product product = productByCode.get();
-            List<ProductSku> skus = productSkuRepository.findByProductId(product.getId());
-            result.put("type", product.getHasSpec() == 1 ? "product_with_spec" : "product_no_spec");
-            result.put("product", product);
-            result.put("skus", skus);
-            return result;
-        }
-        
-        return null;
+        return new PageResult<>(result.getTotal(), result.getRecords(), pageNum, pageSize);
     }
-    
+
     @Override
-    public List<ProductSku> getSkusByProductId(Long productId) {
-        return productSkuRepository.findByProductId(productId);
+    public Product getDetail(Long id) {
+        Product product = this.getById(id);
+        if (product != null && product.getCategoryId() != null) {
+            ProductCategory category = categoryMapper.selectById(product.getCategoryId());
+            if (category != null) {
+                product.setCategoryName(category.getCategoryName());
+            }
+        }
+        return product;
+    }
+
+    @Override
+    public List<Product> getByCategoryId(Long categoryId) {
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getCategoryId, categoryId).eq(Product::getStatus, 1)
+                .orderByDesc(Product::getSort).orderByDesc(Product::getCreateTime);
+        return this.list(wrapper);
+    }
+
+    @Override
+    public List<Product> getHotProducts() {
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getIsHot, 1).eq(Product::getStatus, 1)
+                .orderByDesc(Product::getSort).last("LIMIT 10");
+        return this.list(wrapper);
+    }
+
+    @Override
+    public List<Product> getNewProducts() {
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Product::getIsNew, 1).eq(Product::getStatus, 1)
+                .orderByDesc(Product::getSort).last("LIMIT 10");
+        return this.list(wrapper);
+    }
+
+    @Override
+    public Result<Product> addProduct(Product product) {
+        if (StrUtil.isBlank(product.getProductNo())) {
+            String productNo = "P" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) 
+                    + IdUtil.getSnowflakeNextIdStr().substring(8, 14);
+            product.setProductNo(productNo);
+        }
+        
+        if (product.getCostPrice() == null) {
+            product.setCostPrice(BigDecimal.ZERO);
+        }
+        if (product.getSalePrice() == null) {
+            product.setSalePrice(BigDecimal.ZERO);
+        }
+        if (product.getVipPrice() == null) {
+            product.setVipPrice(product.getSalePrice());
+        }
+        if (product.getStock() == null) {
+            product.setStock(0);
+        }
+        if (product.getSort() == null) {
+            product.setSort(0);
+        }
+        product.setStatus(1);
+        
+        this.save(product);
+        return Result.success("添加成功", product);
+    }
+
+    @Override
+    public Result<Product> updateProduct(Product product) {
+        Product exist = this.getById(product.getId());
+        if (exist == null) {
+            return Result.error("商品不存在");
+        }
+        this.updateById(product);
+        return Result.success("更新成功", product);
+    }
+
+    @Override
+    public Result<?> deleteProduct(List<Long> ids) {
+        this.removeByIds(ids);
+        return Result.success("删除成功");
+    }
+
+    @Override
+    public Result<?> updateStock(Long id, Integer stock) {
+        Product product = this.getById(id);
+        if (product == null) {
+            return Result.error("商品不存在");
+        }
+        product.setStock(stock);
+        this.updateById(product);
+        return Result.success();
     }
 }

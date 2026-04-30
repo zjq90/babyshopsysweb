@@ -1,38 +1,28 @@
 package com.babyshop.service;
 
+import com.babyshop.common.PageResult;
+import com.babyshop.common.Result;
 import com.babyshop.entity.Product;
-import com.babyshop.entity.ProductSku;
 
 import java.util.List;
-import java.util.Optional;
 
 public interface ProductService {
     
-    Optional<Product> findById(Long id);
+    PageResult<Product> getPage(Integer pageNum, Integer pageSize, Long categoryId, String keyword, Integer status);
     
-    Optional<Product> findByProductCode(String productCode);
+    Product getDetail(Long id);
     
-    Optional<Product> findByBarcode(String barcode);
+    List<Product> getByCategoryId(Long categoryId);
     
-    List<Product> findAll();
+    List<Product> getHotProducts();
     
-    List<Product> findByCategoryId(Long categoryId);
+    List<Product> getNewProducts();
     
-    List<Product> findByStatus(Integer status);
+    Result<Product> addProduct(Product product);
     
-    List<Product> searchByKeyword(String keyword);
+    Result<Product> updateProduct(Product product);
     
-    Product save(Product product);
+    Result<?> deleteProduct(List<Long> ids);
     
-    void deleteById(Long id);
-    
-    boolean existsByProductCode(String productCode);
-    
-    Product createProduct(Product product);
-    
-    Product updateProduct(Long id, Product product);
-    
-    Object searchByBarcodeOrCode(String code);
-    
-    List<ProductSku> getSkusByProductId(Long productId);
+    Result<?> updateStock(Long id, Integer stock);
 }

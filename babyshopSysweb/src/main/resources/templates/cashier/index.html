@@ -1,863 +1,746 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>收银台 - 母婴店收银台系统</title>
+    <title>收银台 - 母婴店收银系统</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        body {
-            background-color: #f8f9fa;
-        }
-        .sidebar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            bottom: 0;
-            width: 60px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding-top: 20px;
-            z-index: 1000;
-        }
-        .sidebar-nav .nav-link {
-            color: rgba(255,255,255,0.8);
-            padding: 15px;
-            text-align: center;
-            border-radius: 0;
-            transition: all 0.3s;
-        }
-        .sidebar-nav .nav-link:hover,
-        .sidebar-nav .nav-link.active {
-            color: white;
-            background: rgba(255,255,255,0.1);
-        }
-        .sidebar-nav .nav-link i {
-            font-size: 24px;
-        }
-        .main-content {
-            margin-left: 60px;
-        }
-        .cashier-header {
-            background: white;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .scan-input {
-            font-size: 24px;
-            padding: 15px 25px;
-            border: 3px solid #667eea;
-            border-radius: 50px;
-            width: 400px;
-        }
-        .scan-input:focus {
-            outline: none;
-            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.3);
-        }
-        .cart-panel {
-            background: white;
-            height: calc(100vh - 80px);
-            display: flex;
-            flex-direction: column;
-        }
-        .cart-header {
-            padding: 20px;
-            border-bottom: 1px solid #eee;
-        }
-        .cart-items {
-            flex: 1;
-            overflow-y: auto;
-            padding: 10px;
-        }
-        .cart-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            margin-bottom: 10px;
-        }
-        .cart-item-info h6 {
-            margin: 0;
-            font-weight: 600;
-        }
-        .cart-item-info small {
-            color: #6c757d;
-        }
-        .cart-item-price {
-            text-align: right;
-        }
-        .cart-item-price .price {
-            font-size: 18px;
-            font-weight: 700;
-            color: #eb3349;
-        }
-        .cart-item-qty {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .qty-btn {
-            width: 32px;
-            height: 32px;
-            border: none;
-            border-radius: 50%;
-            background: #667eea;
-            color: white;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .qty-btn:hover {
-            background: #764ba2;
-        }
-        .cart-footer {
-            padding: 20px;
-            border-top: 1px solid #eee;
-            background: #f8f9fa;
-        }
-        .total-row {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 10px;
-        }
-        .total-row.total {
-            font-size: 24px;
-            font-weight: 700;
-            color: #eb3349;
-            border-top: 2px solid #ddd;
-            padding-top: 15px;
-            margin-top: 10px;
-        }
-        .payment-btn {
-            width: 100%;
-            padding: 20px;
-            font-size: 20px;
-            font-weight: 600;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-            border-radius: 10px;
-            color: white;
-            margin-top: 15px;
-        }
-        .payment-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-        .product-grid {
-            padding: 20px;
-        }
-        .product-card {
-            background: white;
-            border-radius: 15px;
-            padding: 15px;
-            margin-bottom: 15px;
-            cursor: pointer;
-            transition: all 0.3s;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-        }
-        .product-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-        }
-        .product-name {
-            font-weight: 600;
-            margin-bottom: 5px;
-        }
-        .product-spec {
-            font-size: 12px;
-            color: #6c757d;
-            margin-bottom: 10px;
-        }
-        .product-price {
-            font-size: 18px;
-            font-weight: 700;
-            color: #eb3349;
-        }
-        .member-panel {
-            background: white;
-            border-radius: 15px;
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-        .member-search {
-            display: flex;
-            gap: 10px;
-        }
-        .payment-methods {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 15px;
-        }
-        .payment-method {
-            flex: 1;
-            padding: 15px;
-            text-align: center;
-            border: 2px solid #ddd;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-        .payment-method:hover,
-        .payment-method.active {
-            border-color: #667eea;
-            background: rgba(102, 126, 234, 0.1);
-        }
-        .payment-method i {
-            font-size: 28px;
-            margin-bottom: 5px;
-        }
-        .action-buttons {
-            display: flex;
-            gap: 10px;
-            margin-top: 10px;
-        }
-        .action-btn {
-            flex: 1;
-            padding: 10px;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-        .action-btn.suspend {
-            background: #ffc107;
-            color: #000;
-        }
-        .action-btn.clear {
-            background: #dc3545;
-            color: white;
-        }
-        .action-btn:hover {
-            opacity: 0.9;
-            transform: translateY(-2px);
-        }
-        .modal-content {
-            border-radius: 20px;
-            border: none;
-        }
-        .modal-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 20px 20px 0 0;
-        }
-        .modal-header .btn-close {
-            filter: invert(1);
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: #f0f2f5; font-family: 'Microsoft YaHei', sans-serif; height: 100vh; overflow: hidden; }
+        
+        .top-bar { background: linear-gradient(135deg, #2c3e50, #34495e); color: #fff; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+        .top-bar h5 { margin: 0; display: flex; align-items: center; gap: 10px; }
+        .top-bar .actions { display: flex; gap: 10px; }
+        .top-bar .actions button { padding: 6px 15px; font-size: 13px; border-radius: 6px; border: none; cursor: pointer; }
+        
+        .main-container { display: flex; height: calc(100vh - 50px); }
+        
+        .left-panel { width: 300px; background: #fff; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; }
+        .member-panel { padding: 15px; border-bottom: 1px solid #e0e0e0; }
+        .member-panel .input-group { margin-bottom: 10px; }
+        .member-panel .input-group input { border-radius: 6px 0 0 6px; }
+        .member-panel .input-group button { border-radius: 0 6px 6px 0; }
+        .member-info { background: #f8f9fa; border-radius: 8px; padding: 12px; margin-top: 10px; display: none; }
+        .member-info.show { display: block; }
+        .member-info .name { font-weight: bold; font-size: 16px; margin-bottom: 5px; }
+        .member-info .info-row { display: flex; justify-content: space-between; font-size: 13px; color: #666; margin-bottom: 3px; }
+        .member-info .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-right: 5px; }
+        .member-info .tag-vip { background: #fff3cd; color: #856404; }
+        .member-info .tag-balance { background: #d1ecf1; color: #0c5460; }
+        
+        .category-panel { border-bottom: 1px solid #e0e0e0; padding: 10px; }
+        .category-title { font-size: 13px; color: #666; margin-bottom: 8px; font-weight: bold; }
+        .category-list { display: flex; flex-wrap: wrap; gap: 6px; }
+        .category-item { padding: 6px 12px; border-radius: 4px; background: #f1f3f5; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+        .category-item:hover, .category-item.active { background: #3498db; color: #fff; }
+        
+        .product-panel { flex: 1; overflow-y: auto; padding: 10px; }
+        .product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .product-card { border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px; cursor: pointer; transition: all 0.2s; }
+        .product-card:hover { border-color: #3498db; box-shadow: 0 2px 10px rgba(52, 152, 219, 0.2); }
+        .product-card .name { font-weight: bold; font-size: 13px; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .product-card .spec { font-size: 11px; color: #999; margin-bottom: 4px; }
+        .product-card .price { color: #e74c3c; font-weight: bold; font-size: 15px; }
+        .product-card .vip-price { color: #27ae60; font-size: 11px; margin-left: 5px; }
+        
+        .center-panel { flex: 1; display: flex; flex-direction: column; background: #fafbfc; }
+        .cart-header { background: #fff; padding: 15px 20px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
+        .cart-header h6 { margin: 0; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .cart-header .actions { display: flex; gap: 10px; }
+        .cart-header .actions button { padding: 5px 12px; font-size: 12px; border-radius: 4px; border: 1px solid #ddd; background: #fff; cursor: pointer; }
+        .cart-header .actions button:hover { background: #f5f5f5; }
+        
+        .cart-items { flex: 1; overflow-y: auto; padding: 10px; }
+        .cart-item { background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+        .cart-item .info { flex: 1; }
+        .cart-item .info .name { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+        .cart-item .info .spec { font-size: 11px; color: #999; }
+        .cart-item .price { text-align: right; min-width: 80px; }
+        .cart-item .price .unit-price { font-size: 13px; color: #666; margin-bottom: 4px; }
+        .cart-item .price .total-price { font-weight: bold; color: #e74c3c; font-size: 16px; }
+        .cart-item .qty { display: flex; align-items: center; gap: 8px; background: #f1f3f5; border-radius: 4px; padding: 4px; }
+        .cart-item .qty button { width: 28px; height: 28px; border: none; background: #fff; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .cart-item .qty span { min-width: 30px; text-align: center; font-weight: bold; }
+        .cart-item .delete { color: #999; cursor: pointer; padding: 5px; }
+        .cart-item .delete:hover { color: #e74c3c; }
+        
+        .empty-cart { text-align: center; padding: 80px 20px; color: #999; }
+        .empty-cart i { font-size: 60px; margin-bottom: 15px; color: #ddd; }
+        .empty-cart p { font-size: 14px; }
+        
+        .right-panel { width: 320px; background: #fff; border-left: 1px solid #e0e0e0; display: flex; flex-direction: column; }
+        
+        .summary-panel { padding: 15px; border-bottom: 1px solid #e0e0e0; }
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
+        .summary-row .label { color: #666; }
+        .summary-row .value { font-weight: 500; }
+        .summary-row.total { font-size: 18px; font-weight: bold; padding-top: 10px; border-top: 1px dashed #ddd; margin-top: 10px; }
+        .summary-row.total .value { color: #e74c3c; }
+        
+        .discount-panel { padding: 15px; border-bottom: 1px solid #e0e0e0; background: #fafbfc; }
+        .discount-title { font-size: 13px; color: #666; margin-bottom: 10px; font-weight: bold; }
+        .discount-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .discount-row input { flex: 1; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; }
+        .discount-row button { padding: 8px 15px; background: #3498db; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .coupon-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .coupon-item { background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff; padding: 8px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+        
+        .payment-panel { padding: 15px; flex: 1; display: flex; flex-direction: column; }
+        .payment-title { font-size: 14px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        .payment-methods { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+        .payment-method { border: 2px solid #e0e0e0; border-radius: 8px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .payment-method:hover { border-color: #3498db; }
+        .payment-method.active { border-color: #3498db; background: rgba(52, 152, 219, 0.05); }
+        .payment-method i { font-size: 24px; margin-bottom: 5px; color: #3498db; }
+        .payment-method span { display: block; font-size: 13px; }
+        
+        .amount-input { margin-bottom: 20px; }
+        .amount-input label { display: block; font-size: 13px; color: #666; margin-bottom: 5px; }
+        .amount-input input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 20px; font-weight: bold; text-align: right; }
+        .amount-input .change { margin-top: 8px; padding: 10px; background: #d4edda; border-radius: 6px; text-align: center; display: none; }
+        .amount-input .change.show { display: block; }
+        .amount-input .change .label { font-size: 12px; color: #155724; }
+        .amount-input .change .value { font-size: 18px; font-weight: bold; color: #155724; }
+        
+        .action-buttons { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+        .action-buttons button { padding: 15px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+        .btn-pay { background: linear-gradient(135deg, #27ae60, #2ecc71); color: #fff; }
+        .btn-pay:hover { background: linear-gradient(135deg, #219653, #27ae60); }
+        .btn-suspend { background: #f1f3f5; color: #333; border: 1px solid #ddd !important; }
+        .btn-cancel { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb !important; }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-overlay.show { display: flex; }
+        .modal-box { background: #fff; border-radius: 12px; width: 400px; max-width: 90%; overflow: hidden; }
+        .modal-header { background: linear-gradient(135deg, #3498db, #2980b9); color: #fff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h6 { margin: 0; font-weight: bold; }
+        .modal-body { padding: 25px; }
+        .modal-footer { padding: 15px 20px; background: #f8f9fa; display: flex; justify-content: flex-end; gap: 10px; }
+        .modal-footer button { padding: 8px 25px; border-radius: 6px; border: none; cursor: pointer; font-size: 14px; }
+        .btn-modal-primary { background: #3498db; color: #fff; }
+        .btn-modal-secondary { background: #e9ecef; color: #333; }
+        
+        .receipt-preview { background: #fff; padding: 20px; text-align: center; }
+        .receipt-title { font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+        .receipt-subtitle { font-size: 12px; color: #666; margin-bottom: 5px; }
+        .receipt-line { border-bottom: 1px dashed #ddd; margin: 10px 0; }
+        .receipt-items { text-align: left; margin: 10px 0; }
+        .receipt-item-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+        .receipt-total { font-size: 16px; font-weight: bold; color: #e74c3c; margin-top: 10px; }
+        .receipt-footer { margin-top: 15px; font-size: 11px; color: #999; }
     </style>
 </head>
 <body>
-    <div class="sidebar">
-        <ul class="nav flex-column sidebar-nav">
-            <li class="nav-item">
-                <a class="nav-link" th:href="@{/dashboard}" title="仪表板">
-                    <i class="bi bi-speedometer2"></i>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link active" th:href="@{/cashier}" title="收银台">
-                    <i class="bi bi-cash-stack"></i>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:href="@{/product}" title="商品管理">
-                    <i class="bi bi-box-seam"></i>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:href="@{/config}" title="系统配置">
-                    <i class="bi bi-gear"></i>
-                </a>
-            </li>
-        </ul>
+    <!-- 顶部栏 -->
+    <div class="top-bar">
+        <h5><i class="bi bi-cash-coin"></i> 收银台</h5>
+        <div class="actions">
+            <button onclick="location.href='/'"><i class="bi bi-house"></i> 返回首页</button>
+            <button onclick="suspendOrder()"><i class="bi bi-pause-circle"></i> 挂单</button>
+            <button onclick="showPendingOrders()"><i class="bi bi-list-ol"></i> 挂单列表</button>
+        </div>
     </div>
-    
-    <div class="main-content">
-        <div class="cashier-header">
-            <div class="d-flex align-items-center">
-                <h4 class="mb-0"><i class="bi bi-cash-stack"></i> 收银台</h4>
-            </div>
-            <div class="d-flex align-items-center gap-3">
+
+    <!-- 主容器 -->
+    <div class="main-container">
+        <!-- 左侧面板：会员和商品 -->
+        <div class="left-panel">
+            <!-- 会员面板 -->
+            <div class="member-panel">
                 <div class="input-group">
-                    <input type="text" class="scan-input" id="scanInput" 
-                           placeholder="请扫描商品条码..." autofocus>
-                    <button class="btn btn-primary" onclick="scanProduct()">
+                    <input type="text" id="memberInput" class="form-control" placeholder="输入会员手机号/会员号">
+                    <button class="btn btn-primary" onclick="searchMember()">
                         <i class="bi bi-search"></i>
                     </button>
                 </div>
-                <div class="dropdown">
-                    <a class="nav-link dropdown-toggle text-dark" href="#" role="button" 
-                       data-bs-toggle="dropdown">
-                        <i class="bi bi-person-circle me-2"></i>收银员
-                    </a>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" th:href="@{/logout}"><i class="bi bi-box-arrow-right"></i> 退出登录</a></li>
-                    </ul>
+                <div id="memberInfo" class="member-info">
+                    <div class="name" id="memberName">张三</div>
+                    <div class="info-row">
+                        <span>手机号</span>
+                        <span id="memberPhone">138****8001</span>
+                    </div>
+                    <div class="info-row">
+                        <span>会员等级</span>
+                        <span><span class="tag tag-vip" id="memberLevel">银卡会员</span></span>
+                    </div>
+                    <div class="info-row">
+                        <span>储值余额</span>
+                        <span class="tag tag-balance" id="memberBalance">¥500.00</span>
+                    </div>
+                    <div class="info-row">
+                        <span>可用积分</span>
+                        <span id="memberPoints">1200</span>
+                    </div>
+                    <div class="info-row">
+                        <span>可用优惠券</span>
+                        <span id="memberCoupons">2张</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分类面板 -->
+            <div class="category-panel">
+                <div class="category-title">商品分类</div>
+                <div class="category-list" id="categoryList">
+                    <div class="category-item active" data-id="0">全部</div>
+                    <div class="category-item" data-id="1">奶粉辅食</div>
+                    <div class="category-item" data-id="2">纸尿裤</div>
+                    <div class="category-item" data-id="3">喂养用品</div>
+                    <div class="category-item" data-id="4">洗护用品</div>
+                    <div class="category-item" data-id="5">玩具教育</div>
+                    <div class="category-item" data-id="6">服装鞋帽</div>
+                </div>
+            </div>
+
+            <!-- 商品列表 -->
+            <div class="product-panel">
+                <div class="product-grid" id="productList">
                 </div>
             </div>
         </div>
-        
-        <div class="row g-0">
-            <div class="col-md-9">
-                <div class="product-grid">
-                    <div class="row">
-                        <div class="col-md-12 mb-4">
-                            <div class="member-panel">
-                                <h6><i class="bi bi-people"></i> 会员信息</h6>
-                                <div class="member-search mt-3">
-                                    <input type="text" class="form-control" id="memberInput" 
-                                           placeholder="输入手机号或会员号搜索会员...">
-                                    <button class="btn btn-primary" onclick="searchMember()">
-                                        <i class="bi bi-search"></i> 搜索
-                                    </button>
-                                </div>
-                                <div id="memberInfo" class="mt-3" style="display: none;">
-                                    <div class="d-flex align-items-center gap-3">
-                                        <i class="bi bi-person-circle" style="font-size: 48px; color: #667eea;"></i>
-                                        <div>
-                                            <h5 id="memberName" class="mb-0"></h5>
-                                            <small class="text-muted" id="memberNo"></small>
-                                        </div>
-                                        <div class="ms-auto text-end">
-                                            <div class="text-primary">余额：<span id="memberBalance"></span> 元</div>
-                                            <div class="text-success">积分：<span id="memberPoints"></span> 分</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="col-md-12">
-                            <h6><i class="bi bi-box-seam"></i> 商品列表（点击添加到购物车）</h6>
-                            <div class="row" id="productList">
-                            </div>
-                        </div>
-                    </div>
+
+        <!-- 中间面板：购物车 -->
+        <div class="center-panel">
+            <div class="cart-header">
+                <h6><i class="bi bi-cart3"></i> 购物车 (<span id="cartCount">0</span>)</h6>
+                <div class="actions">
+                    <button onclick="applyDiscount()"><i class="bi bi-percent"></i> 折扣</button>
+                    <button onclick="clearCart()"><i class="bi bi-trash"></i> 清空</button>
                 </div>
             </div>
-            
-            <div class="col-md-3">
-                <div class="cart-panel">
-                    <div class="cart-header">
-                        <h5 class="mb-0"><i class="bi bi-cart3"></i> 购物车</h5>
-                        <small class="text-muted">商品数量：<span id="cartCount">0</span> 件</small>
-                    </div>
-                    
-                    <div class="cart-items" id="cartItems">
-                        <div class="text-center py-5 text-muted">
-                            <i class="bi bi-cart-x" style="font-size: 64px; opacity: 0.3;"></i>
-                            <p class="mt-3">购物车为空</p>
-                            <p class="small">扫描条码或点击商品添加</p>
-                        </div>
-                    </div>
-                    
-                    <div class="cart-footer">
-                        <div class="total-row">
-                            <span>商品金额</span>
-                            <span id="subtotal">¥0.00</span>
-                        </div>
-                        <div class="total-row">
-                            <span>优惠金额</span>
-                            <span id="discount" class="text-success">-¥0.00</span>
-                        </div>
-                        <div class="total-row">
-                            <span>积分抵扣</span>
-                            <span id="pointsDeduction" class="text-warning">-¥0.00</span>
-                        </div>
-                        <div class="total-row total">
-                            <span>实收金额</span>
-                            <span id="totalAmount">¥0.00</span>
-                        </div>
-                        
-                        <div class="payment-methods">
-                            <div class="payment-method active" data-method="1">
-                                <i class="bi bi-cash-coin" style="color: #198754;"></i>
-                                <div>现金</div>
-                            </div>
-                            <div class="payment-method" data-method="2">
-                                <i class="bi bi-wechat" style="color: #07c160;"></i>
-                                <div>微信</div>
-                            </div>
-                            <div class="payment-method" data-method="3">
-                                <i class="bi bi-alipay" style="color: #1677ff;"></i>
-                                <div>支付宝</div>
-                            </div>
-                            <div class="payment-method" data-method="4">
-                                <i class="bi bi-credit-card-2-front" style="color: #667eea;"></i>
-                                <div>储值卡</div>
-                            </div>
-                        </div>
-                        
-                        <div class="action-buttons">
-                            <button class="action-btn suspend" onclick="suspendOrder()">
-                                <i class="bi bi-pause-circle"></i> 挂单
-                            </button>
-                            <button class="action-btn clear" onclick="clearCart()">
-                                <i class="bi bi-trash"></i> 清空
-                            </button>
-                        </div>
-                        
-                        <button class="payment-btn" onclick="checkout()">
-                            <i class="bi bi-check-circle"></i> 结算
-                        </button>
-                    </div>
+            <div class="cart-items" id="cartItems">
+                <div class="empty-cart" id="emptyCart">
+                    <i class="bi bi-cart-x"></i>
+                    <p>购物车为空，请添加商品</p>
                 </div>
             </div>
         </div>
-    </div>
-    
-    <div class="modal fade" id="paymentModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-check-circle"></i> 结算确认</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+        <!-- 右侧面板：结算 -->
+        <div class="right-panel">
+            <!-- 金额汇总 -->
+            <div class="summary-panel">
+                <div class="summary-row">
+                    <span class="label">商品总数</span>
+                    <span class="value" id="totalQty">0 件</span>
                 </div>
-                <div class="modal-body">
-                    <div class="text-center mb-4">
-                        <h3 class="text-danger">¥<span id="modalTotalAmount">0.00</span></h3>
-                        <p class="text-muted">支付方式：<span id="modalPaymentMethod">现金</span></p>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">应收金额</label>
-                        <input type="text" class="form-control form-control-lg" id="modalReceivable" readonly>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">实收金额</label>
-                        <input type="number" class="form-control form-control-lg" id="modalReceived" 
-                               placeholder="输入实收金额">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">找零金额</label>
-                        <input type="text" class="form-control form-control-lg" id="modalChange" readonly>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">备注</label>
-                        <textarea class="form-control" id="modalRemark" rows="2" placeholder="输入备注..."></textarea>
-                    </div>
+                <div class="summary-row">
+                    <span class="label">商品金额</span>
+                    <span class="value" id="totalAmount">¥0.00</span>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                    <button type="button" class="btn btn-primary" onclick="confirmPayment()">确认支付</button>
+                <div class="summary-row">
+                    <span class="label">会员折扣</span>
+                    <span class="value" id="memberDiscount">-¥0.00</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">优惠券抵扣</span>
+                    <span class="value" id="couponDiscount">-¥0.00</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">积分抵扣</span>
+                    <span class="value" id="pointsDiscount">-¥0.00</span>
+                </div>
+                <div class="summary-row total">
+                    <span class="label">应收金额</span>
+                    <span class="value" id="payAmount">¥0.00</span>
                 </div>
             </div>
-        </div>
-    </div>
-    
-    <div class="modal fade" id="suspendModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-pause-circle"></i> 挂单</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+            <!-- 优惠面板 -->
+            <div class="discount-panel">
+                <div class="discount-title">优惠方式</div>
+                <div class="discount-row">
+                    <input type="text" id="couponInput" placeholder="输入优惠券码">
+                    <button onclick="useCoupon()">使用</button>
                 </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">挂单原因</label>
-                        <textarea class="form-control" id="suspendReason" rows="3" 
-                                  placeholder="请输入挂单原因..."></textarea>
-                    </div>
+                <div class="discount-row">
+                    <input type="number" id="pointsInput" placeholder="使用积分数量">
+                    <button onclick="usePoints()">抵扣</button>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                    <button type="button" class="btn btn-warning" onclick="confirmSuspend()">确认挂单</button>
+                <div class="coupon-list" id="couponList">
                 </div>
             </div>
-        </div>
-    </div>
-    
-    <div class="modal fade" id="successModal" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-body text-center py-5">
-                    <i class="bi bi-check-circle-fill" style="font-size: 80px; color: #198754;"></i>
-                    <h3 class="mt-3">支付成功！</h3>
-                    <p class="text-muted">订单号：<span id="successOrderNo"></span></p>
-                    <button class="btn btn-primary mt-3" onclick="newOrder()">
-                        <i class="bi bi-plus-circle"></i> 新订单
+
+            <!-- 支付方式 -->
+            <div class="payment-panel">
+                <div class="payment-title"><i class="bi bi-credit-card"></i> 支付方式</div>
+                <div class="payment-methods" id="paymentMethods">
+                    <div class="payment-method active" data-code="CASH">
+                        <i class="bi bi-cash-stack"></i>
+                        <span>现金支付</span>
+                    </div>
+                    <div class="payment-method" data-code="WECHAT">
+                        <i class="bi bi-wechat"></i>
+                        <span>微信支付</span>
+                    </div>
+                    <div class="payment-method" data-code="ALIPAY">
+                        <i class="bi bi-alipay"></i>
+                        <span>支付宝</span>
+                    </div>
+                    <div class="payment-method" data-code="CARD">
+                        <i class="bi bi-credit-card"></i>
+                        <span>银行卡</span>
+                    </div>
+                    <div class="payment-method" data-code="MEMBER">
+                        <i class="bi bi-wallet2"></i>
+                        <span>储值支付</span>
+                    </div>
+                    <div class="payment-method" data-code="OTHER">
+                        <i class="bi bi-three-dots"></i>
+                        <span>其他</span>
+                    </div>
+                </div>
+
+                <div class="amount-input">
+                    <label>收款金额</label>
+                    <input type="number" id="receiveAmount" placeholder="0.00" step="0.01">
+                    <div class="change" id="changeDiv">
+                        <div class="label">找零金额</div>
+                        <div class="value" id="changeAmount">¥0.00</div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn-pay" onclick="submitPayment()">
+                        <i class="bi bi-check-circle"></i> 确认收款
+                    </button>
+                    <button class="btn-suspend" onclick="suspendOrder()">
+                        <i class="bi bi-pause-circle"></i> 挂单
+                    </button>
+                    <button class="btn-cancel" onclick="cancelOrder()">
+                        <i class="bi bi-x-circle"></i> 取消
                     </button>
                 </div>
             </div>
         </div>
     </div>
-    
+
+    <!-- 成功弹窗 -->
+    <div class="modal-overlay" id="successModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h6><i class="bi bi-check-circle"></i> 支付成功</h6>
+            </div>
+            <div class="modal-body">
+                <div class="receipt-preview">
+                    <div class="receipt-title">爱婴坊母婴生活馆</div>
+                    <div class="receipt-subtitle">销售小票</div>
+                    <div class="receipt-line"></div>
+                    <div class="receipt-subtitle">订单号: <span id="orderNo">CS202404300001</span></div>
+                    <div class="receipt-subtitle">时间: <span id="orderTime"></span></div>
+                    <div class="receipt-line"></div>
+                    <div class="receipt-items" id="receiptItems">
+                    </div>
+                    <div class="receipt-line"></div>
+                    <div class="receipt-total">应收金额: <span id="receiptTotal">¥0.00</span></div>
+                    <div class="receipt-subtitle">支付方式: <span id="receiptPayment">现金支付</span></div>
+                    <div class="receipt-footer">
+                        <p>感谢您的惠顾，祝您生活愉快！</p>
+                        <p>电话: 400-888-8888</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal-secondary" onclick="printReceipt()">打印小票</button>
+                <button class="btn-modal-primary" onclick="newOrder()">新订单</button>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script>
         let cart = [];
-        let selectedPaymentMethod = 1;
         let currentMember = null;
-        let currentOrderId = null;
-        
-        const paymentMethods = {
-            1: '现金',
-            2: '微信支付',
-            3: '支付宝',
-            4: '储值卡',
-            5: '积分抵扣'
-        };
-        
-        $(document).ready(function() {
-            loadProducts();
-            
-            $('.payment-method').click(function() {
-                $('.payment-method').removeClass('active');
-                $(this).addClass('active');
-                selectedPaymentMethod = parseInt($(this).data('method'));
-            });
-            
-            $('#modalReceived').on('input', function() {
-                let total = parseFloat($('#modalReceivable').val() || 0);
-                let received = parseFloat($(this).val() || 0);
-                let change = received - total;
-                $('#modalChange').val(change >= 0 ? '¥' + change.toFixed(2) : '');
-            });
-            
-            $('#scanInput').on('keypress', function(e) {
-                if (e.which === 13) {
-                    scanProduct();
-                }
-            });
-        });
-        
-        function loadProducts() {
-            const products = [
-                { id: 1, name: '爱他美卓萃婴儿配方奶粉', spec: '1段', price: 368.00, skuId: 1 },
-                { id: 1, name: '爱他美卓萃婴儿配方奶粉', spec: '2段', price: 348.00, skuId: 2 },
-                { id: 1, name: '爱他美卓萃婴儿配方奶粉', spec: '3段', price: 328.00, skuId: 3 },
-                { id: 2, name: '飞鹤星飞帆婴儿配方奶粉', spec: '1段', price: 308.00, skuId: 4 },
-                { id: 2, name: '飞鹤星飞帆婴儿配方奶粉', spec: '2段', price: 298.00, skuId: 5 },
-                { id: 2, name: '飞鹤星飞帆婴儿配方奶粉', spec: '3段', price: 288.00, skuId: 6 },
-                { id: 3, name: '帮宝适绿帮纸尿裤', spec: 'M码', price: 128.00, skuId: 8 },
-                { id: 3, name: '帮宝适绿帮纸尿裤', spec: 'L码', price: 138.00, skuId: 9 },
-                { id: 3, name: '帮宝适绿帮纸尿裤', spec: 'XL码', price: 148.00, skuId: 10 },
-                { id: 4, name: '花王妙而舒纸尿裤', spec: 'M码', price: 168.00, skuId: 13 },
-                { id: 4, name: '花王妙而舒纸尿裤', spec: 'L码', price: 178.00, skuId: 14 },
-                { id: 4, name: '花王妙而舒纸尿裤', spec: 'XL码', price: 188.00, skuId: 15 },
-                { id: 6, name: '嘉宝果泥', spec: '', price: 25.00, skuId: 17 }
-            ];
-            
+        let selectedPayment = 'CASH';
+        let usedCoupon = null;
+        let usedPoints = 0;
+        let memberDiscount = 0;
+
+        const products = [
+            {id: 1, name: '爱他美卓萃1段800g', spec: '800g/罐', price: 358, vipPrice: 348, categoryId: 1, barCode: '6923456789001'},
+            {id: 2, name: '爱他美卓萃2段800g', spec: '800g/罐', price: 348, vipPrice: 338, categoryId: 1, barCode: '6923456789002'},
+            {id: 3, name: '爱他美卓萃3段800g', spec: '800g/罐', price: 338, vipPrice: 328, categoryId: 1, barCode: '6923456789003'},
+            {id: 4, name: '飞鹤星飞帆1段700g', spec: '700g/罐', price: 298, vipPrice: 288, categoryId: 1, barCode: '6923456789004'},
+            {id: 5, name: '帮宝适一级帮纸尿裤NB码', spec: 'NB84片/包', price: 99, vipPrice: 95, categoryId: 2, barCode: '6923456789010'},
+            {id: 6, name: '帮宝适一级帮纸尿裤S码', spec: 'S76片/包', price: 108, vipPrice: 103, categoryId: 2, barCode: '6923456789011'},
+            {id: 7, name: '帮宝适一级帮纸尿裤M码', spec: 'M64片/包', price: 115, vipPrice: 110, categoryId: 2, barCode: '6923456789012'},
+            {id: 8, name: '帮宝适一级帮纸尿裤L码', spec: 'L52片/包', price: 120, vipPrice: 115, categoryId: 2, barCode: '6923456789013'},
+            {id: 9, name: '贝亲宽口径玻璃奶瓶160ml', spec: '160ml/个', price: 79, vipPrice: 75, categoryId: 3, barCode: '6923456789030'},
+            {id: 10, name: '贝亲宽口径玻璃奶瓶240ml', spec: '240ml/个', price: 89, vipPrice: 85, categoryId: 3, barCode: '6923456789031'},
+            {id: 11, name: '贝亲婴儿洗发沐浴露500ml', spec: '500ml/瓶', price: 68, vipPrice: 65, categoryId: 4, barCode: '6923456789040'},
+            {id: 12, name: '费雪声光安抚海马', spec: '1个', price: 119, vipPrice: 115, categoryId: 5, barCode: '6923456789050'},
+            {id: 13, name: '澳贝牙胶摇铃套装', spec: '10件套', price: 69, vipPrice: 66, categoryId: 5, barCode: '6923456789051'}
+        ];
+
+        function renderProducts(categoryId = 0) {
+            const filtered = categoryId === 0 ? products : products.filter(p => p.categoryId === categoryId);
             let html = '';
-            products.forEach(p => {
+            filtered.forEach(p => {
                 html += `
-                    <div class="col-md-3 mb-3">
-                        <div class="product-card" onclick="addToCart(${p.skuId}, '${p.name}', '${p.spec}', ${p.price}, ${p.id})">
-                            <div class="product-name">${p.name}</div>
-                            <div class="product-spec">${p.spec || ''}</div>
-                            <div class="product-price">¥${p.price.toFixed(2)}</div>
+                    <div class="product-card" onclick="addToCart(${p.id})">
+                        <div class="name">${p.name}</div>
+                        <div class="spec">${p.spec}</div>
+                        <div>
+                            <span class="price">¥${p.price}</span>
+                            <span class="vip-price">VIP¥${p.vipPrice}</span>
                         </div>
                     </div>
                 `;
             });
             $('#productList').html(html);
         }
-        
-        function scanProduct() {
-            const code = $('#scanInput').val().trim();
-            if (!code) return;
-            
-            $.ajax({
-                url: '/cashier/api/scan',
-                type: 'POST',
-                data: { code: code },
-                success: function(res) {
-                    if (res.code === 200) {
-                        const data = res.data;
-                        if (data.type === 'sku') {
-                            addToCart(data.sku.id, data.product.name, data.sku.specText, data.sku.salePrice, data.product.id);
-                        } else if (data.type === 'product_no_spec') {
-                            if (data.skus && data.skus.length > 0) {
-                                addToCart(data.skus[0].id, data.product.name, '', data.skus[0].salePrice, data.product.id);
-                            }
-                        } else {
-                            alert('该商品有多个规格，请选择具体规格');
-                        }
-                    } else {
-                        alert(res.message);
-                    }
-                },
-                error: function() {
-                    alert('未找到商品');
-                }
-            });
-            
-            $('#scanInput').val('').focus();
-        }
-        
-        function addToCart(skuId, name, spec, price, productId) {
-            const existing = cart.find(item => item.skuId === skuId);
-            if (existing) {
-                existing.quantity++;
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existItem = cart.find(item => item.productId === productId);
+            if (existItem) {
+                existItem.quantity++;
             } else {
                 cart.push({
-                    skuId: skuId,
-                    productId: productId,
-                    name: name,
-                    spec: spec,
-                    price: price,
+                    productId: product.id,
+                    name: product.name,
+                    spec: product.spec,
+                    price: currentMember ? product.vipPrice : product.price,
+                    originalPrice: product.price,
+                    vipPrice: product.vipPrice,
                     quantity: 1
                 });
             }
             renderCart();
+            updateSummary();
         }
-        
+
         function renderCart() {
             if (cart.length === 0) {
                 $('#cartItems').html(`
-                    <div class="text-center py-5 text-muted">
-                        <i class="bi bi-cart-x" style="font-size: 64px; opacity: 0.3;"></i>
-                        <p class="mt-3">购物车为空</p>
-                        <p class="small">扫描条码或点击商品添加</p>
+                    <div class="empty-cart" id="emptyCart">
+                        <i class="bi bi-cart-x"></i>
+                        <p>购物车为空，请添加商品</p>
                     </div>
                 `);
                 $('#cartCount').text('0');
-                updateTotals();
                 return;
             }
-            
+
             let html = '';
+            let totalQty = 0;
             cart.forEach((item, index) => {
+                totalQty += item.quantity;
                 html += `
                     <div class="cart-item">
-                        <div class="cart-item-info">
-                            <h6>${item.name}</h6>
-                            <small>${item.spec || ''}</small>
-                            <div class="cart-item-qty mt-2">
-                                <button class="qty-btn" onclick="updateQty(${index}, -1)">-</button>
-                                <span style="font-weight: 600;">${item.quantity}</span>
-                                <button class="qty-btn" onclick="updateQty(${index}, 1)">+</button>
-                            </div>
+                        <div class="info">
+                            <div class="name">${item.name}</div>
+                            <div class="spec">${item.spec}</div>
                         </div>
-                        <div class="cart-item-price">
-                            <div class="price">¥${(item.price * item.quantity).toFixed(2)}</div>
-                            <small style="color: #6c757d;">¥${item.price.toFixed(2)}/件</small>
-                            <br>
-                            <button class="btn btn-sm btn-outline-danger mt-1" onclick="removeItem(${index})">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                        <div class="qty">
+                            <button onclick="changeQty(${index}, -1)"><i class="bi bi-dash"></i></button>
+                            <span>${item.quantity}</span>
+                            <button onclick="changeQty(${index}, 1)"><i class="bi bi-plus"></i></button>
+                        </div>
+                        <div class="price">
+                            <div class="unit-price">¥${item.price} × ${item.quantity}</div>
+                            <div class="total-price">¥${(item.price * item.quantity).toFixed(2)}</div>
+                        </div>
+                        <div class="delete" onclick="removeItem(${index})">
+                            <i class="bi bi-trash"></i>
                         </div>
                     </div>
                 `;
             });
             $('#cartItems').html(html);
-            $('#cartCount').text(cart.length);
-            updateTotals();
+            $('#cartCount').text(totalQty);
         }
-        
-        function updateQty(index, delta) {
+
+        function changeQty(index, delta) {
             cart[index].quantity += delta;
             if (cart[index].quantity <= 0) {
                 cart.splice(index, 1);
             }
             renderCart();
+            updateSummary();
         }
-        
+
         function removeItem(index) {
             cart.splice(index, 1);
             renderCart();
+            updateSummary();
         }
-        
-        function updateTotals() {
-            let subtotal = 0;
+
+        function updateSummary() {
+            let totalAmount = 0;
+            let totalQty = 0;
             cart.forEach(item => {
-                subtotal += item.price * item.quantity;
+                totalAmount += item.price * item.quantity;
+                totalQty += item.quantity;
             });
-            
-            let discount = 0;
-            let pointsDeduction = 0;
-            
-            let total = subtotal - discount - pointsDeduction;
-            total = Math.max(0, total);
-            
-            $('#subtotal').text('¥' + subtotal.toFixed(2));
-            $('#discount').text('-¥' + discount.toFixed(2));
-            $('#pointsDeduction').text('-¥' + pointsDeduction.toFixed(2));
-            $('#totalAmount').text('¥' + total.toFixed(2));
+
+            if (currentMember) {
+                let originalTotal = 0;
+                cart.forEach(item => {
+                    originalTotal += item.originalPrice * item.quantity;
+                });
+                memberDiscount = originalTotal - totalAmount;
+            } else {
+                memberDiscount = 0;
+            }
+
+            const pointsExchange = 100;
+            const pointsDiscount = usedPoints / pointsExchange;
+            const couponDiscount = usedCoupon ? usedCoupon.discountValue : 0;
+
+            let payAmount = totalAmount - couponDiscount - pointsDiscount;
+            if (payAmount < 0) payAmount = 0;
+
+            $('#totalQty').text(totalQty + ' 件');
+            $('#totalAmount').text('¥' + totalAmount.toFixed(2));
+            $('#memberDiscount').text('-¥' + memberDiscount.toFixed(2));
+            $('#couponDiscount').text('-¥' + couponDiscount.toFixed(2));
+            $('#pointsDiscount').text('-¥' + pointsDiscount.toFixed(2));
+            $('#payAmount').text('¥' + payAmount.toFixed(2));
         }
-        
+
         function clearCart() {
-            if (cart.length > 0) {
-                if (confirm('确定要清空购物车吗？')) {
-                    cart = [];
-                    currentMember = null;
-                    $('#memberInfo').hide();
-                    renderCart();
-                }
+            if (cart.length === 0) return;
+            if (confirm('确定要清空购物车吗？')) {
+                cart = [];
+                usedCoupon = null;
+                usedPoints = 0;
+                renderCart();
+                updateSummary();
             }
         }
-        
+
+        function searchMember() {
+            const input = $('#memberInput').val().trim();
+            if (!input) {
+                currentMember = null;
+                $('#memberInfo').removeClass('show');
+                return;
+            }
+
+            if (input === '13800138001') {
+                currentMember = {
+                    id: 1,
+                    name: '张三',
+                    phone: '13800138001',
+                    level: '银卡会员',
+                    discount: 0.95,
+                    balance: 500,
+                    points: 1200,
+                    coupons: [
+                        {id: 1, name: '满200减30', discountValue: 30, threshold: 200},
+                        {id: 2, name: '奶粉品类9折券', discountValue: 0, threshold: 100, type: 'discount', rate: 0.9}
+                    ]
+                };
+                $('#memberName').text(currentMember.name);
+                $('#memberPhone').text(currentMember.phone.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2'));
+                $('#memberLevel').text(currentMember.level);
+                $('#memberBalance').text('¥' + currentMember.balance.toFixed(2));
+                $('#memberPoints').text(currentMember.points);
+                $('#memberCoupons').text(currentMember.coupons.length + '张');
+                $('#memberInfo').addClass('show');
+
+                cart.forEach(item => {
+                    item.price = item.vipPrice;
+                });
+                renderCart();
+                updateSummary();
+
+                renderCouponList();
+            } else {
+                alert('未找到该会员');
+                currentMember = null;
+                $('#memberInfo').removeClass('show');
+            }
+        }
+
+        function renderCouponList() {
+            if (!currentMember || !currentMember.coupons.length) {
+                $('#couponList').html('');
+                return;
+            }
+            let html = '';
+            currentMember.coupons.forEach(c => {
+                if (!c.used) {
+                    html += `<div class="coupon-item" onclick="selectCoupon(${c.id})">${c.name}</div>`;
+                }
+            });
+            $('#couponList').html(html);
+        }
+
+        function selectCoupon(couponId) {
+            if (!currentMember) return;
+            const coupon = currentMember.coupons.find(c => c.id === couponId);
+            if (coupon) {
+                usedCoupon = coupon;
+                updateSummary();
+                alert('已选择优惠券: ' + coupon.name);
+            }
+        }
+
+        function useCoupon() {
+            const code = $('#couponInput').val().trim();
+            if (!code) {
+                alert('请输入优惠券码');
+                return;
+            }
+            alert('优惠券码: ' + code + ' 已使用');
+        }
+
+        function usePoints() {
+            if (!currentMember) {
+                alert('请先选择会员');
+                return;
+            }
+            const points = parseInt($('#pointsInput').val());
+            if (isNaN(points) || points <= 0) {
+                alert('请输入有效的积分数量');
+                return;
+            }
+            if (points > currentMember.points) {
+                alert('积分不足，当前可用积分: ' + currentMember.points);
+                return;
+            }
+            usedPoints = points;
+            updateSummary();
+            alert('已使用 ' + points + ' 积分抵扣');
+        }
+
+        function applyDiscount() {
+            const discount = prompt('请输入折扣率(0-1，如0.9表示9折):');
+            if (discount && parseFloat(discount) > 0 && parseFloat(discount) <= 1) {
+                cart.forEach(item => {
+                    item.price = item.price * parseFloat(discount);
+                });
+                renderCart();
+                updateSummary();
+            }
+        }
+
+        $('#paymentMethods').on('click', '.payment-method', function() {
+            $('.payment-method').removeClass('active');
+            $(this).addClass('active');
+            selectedPayment = $(this).data('code');
+        });
+
+        $('#receiveAmount').on('input', function() {
+            const receive = parseFloat($(this).val()) || 0;
+            const payMatch = $('#payAmount').text().match(/[\d.]+/);
+            const payAmount = payMatch ? parseFloat(payMatch[0]) : 0;
+            
+            if (receive > payAmount) {
+                const change = receive - payAmount;
+                $('#changeAmount').text('¥' + change.toFixed(2));
+                $('#changeDiv').addClass('show');
+            } else {
+                $('#changeDiv').removeClass('show');
+            }
+        });
+
+        function submitPayment() {
+            if (cart.length === 0) {
+                alert('购物车为空');
+                return;
+            }
+
+            const payMatch = $('#payAmount').text().match(/[\d.]+/);
+            const payAmount = payMatch ? parseFloat(payMatch[0]) : 0;
+
+            if (selectedPayment === 'CASH') {
+                const receive = parseFloat($('#receiveAmount').val()) || 0;
+                if (receive < payAmount) {
+                    alert('收款金额不能小于应收金额');
+                    return;
+                }
+            }
+
+            const orderNo = 'CS' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + 
+                           String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+            
+            $('#orderNo').text(orderNo);
+            $('#orderTime').text(new Date().toLocaleString('zh-CN'));
+            $('#receiptTotal').text('¥' + payAmount.toFixed(2));
+            
+            const paymentNames = {
+                'CASH': '现金支付',
+                'WECHAT': '微信支付',
+                'ALIPAY': '支付宝',
+                'CARD': '银行卡',
+                'MEMBER': '储值支付',
+                'OTHER': '其他'
+            };
+            $('#receiptPayment').text(paymentNames[selectedPayment] || '其他');
+
+            let receiptHtml = '';
+            cart.forEach(item => {
+                receiptHtml += `
+                    <div class="receipt-item-row">
+                        <span>${item.name} ×${item.quantity}</span>
+                        <span>¥${(item.price * item.quantity).toFixed(2)}</span>
+                    </div>
+                `;
+            });
+            $('#receiptItems').html(receiptHtml);
+
+            $('#successModal').addClass('show');
+        }
+
+        function newOrder() {
+            $('#successModal').removeClass('show');
+            cart = [];
+            usedCoupon = null;
+            usedPoints = 0;
+            currentMember = null;
+            $('#memberInfo').removeClass('show');
+            $('#memberInput').val('');
+            $('#receiveAmount').val('');
+            $('#changeDiv').removeClass('show');
+            renderCart();
+            updateSummary();
+        }
+
+        function printReceipt() {
+            alert('正在打印小票...');
+        }
+
         function suspendOrder() {
             if (cart.length === 0) {
                 alert('购物车为空，无法挂单');
                 return;
             }
-            $('#suspendModal').modal('show');
+            alert('订单已挂单');
         }
-        
-        function confirmSuspend() {
-            const reason = $('#suspendReason').val();
-            
-            const items = cart.map(item => ({
-                productId: item.productId,
-                productSkuId: item.skuId,
-                productName: item.name,
-                skuSpec: item.spec,
-                quantity: item.quantity,
-                unitPrice: item.price,
-                totalPrice: item.price * item.quantity
-            }));
-            
-            $.ajax({
-                url: '/cashier/api/order/create',
-                type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify({
-                    items: items,
-                    cashierName: '收银员'
-                }),
-                success: function(res) {
-                    if (res.code === 200) {
-                        $.ajax({
-                            url: '/cashier/api/order/suspend',
-                            type: 'POST',
-                            contentType: 'application/json',
-                            data: JSON.stringify({
-                                orderId: res.data.id,
-                                reason: reason
-                            }),
-                            success: function() {
-                                $('#suspendModal').modal('hide');
-                                cart = [];
-                                renderCart();
-                                alert('订单已挂起，订单号：' + res.data.orderNo);
-                            }
-                        });
-                    } else {
-                        alert(res.message);
-                    }
-                }
-            });
+
+        function showPendingOrders() {
+            alert('暂无挂单');
         }
-        
-        function checkout() {
-            if (cart.length === 0) {
-                alert('购物车为空');
-                return;
+
+        function cancelOrder() {
+            if (cart.length === 0) return;
+            if (confirm('确定要取消当前订单吗？')) {
+                cart = [];
+                usedCoupon = null;
+                usedPoints = 0;
+                renderCart();
+                updateSummary();
             }
-            
-            const total = calculateTotal();
-            $('#modalTotalAmount').text(total.toFixed(2));
-            $('#modalPaymentMethod').text(paymentMethods[selectedPaymentMethod]);
-            $('#modalReceivable').val(total.toFixed(2));
-            $('#modalReceived').val('');
-            $('#modalChange').val('');
-            $('#paymentModal').modal('show');
         }
-        
-        function calculateTotal() {
-            let total = 0;
-            cart.forEach(item => {
-                total += item.price * item.quantity;
-            });
-            return total;
-        }
-        
-        function confirmPayment() {
-            const items = cart.map(item => ({
-                productId: item.productId,
-                productSkuId: item.skuId,
-                productName: item.name,
-                skuSpec: item.spec,
-                quantity: item.quantity,
-                unitPrice: item.price,
-                totalPrice: item.price * item.quantity
-            }));
-            
-            const requestData = {
-                items: items,
-                cashierName: '收银员',
-                memberId: currentMember ? currentMember.id : null,
-                remark: $('#modalRemark').val()
-            };
-            
-            $.ajax({
-                url: '/cashier/api/order/create',
-                type: 'POST',
-                contentType: 'application/json',
-                data: JSON.stringify(requestData),
-                success: function(res) {
-                    if (res.code === 200) {
-                        const orderId = res.data.id;
-                        
-                        $.ajax({
-                            url: '/cashier/api/order/pay',
-                            type: 'POST',
-                            contentType: 'application/json',
-                            data: JSON.stringify({
-                                orderId: orderId,
-                                paymentMethod: selectedPaymentMethod
-                            }),
-                            success: function(payRes) {
-                                if (payRes.code === 200) {
-                                    $('#paymentModal').modal('hide');
-                                    $('#successOrderNo').text(payRes.data.orderNo);
-                                    $('#successModal').modal('show');
-                                } else {
-                                    alert(payRes.message);
-                                }
-                            }
-                        });
-                    } else {
-                        alert(res.message);
-                    }
-                },
-                error: function() {
-                    alert('创建订单失败');
-                }
-            });
-        }
-        
-        function newOrder() {
-            $('#successModal').modal('hide');
-            cart = [];
-            currentMember = null;
-            $('#memberInfo').hide();
-            renderCart();
-        }
-        
-        function searchMember() {
-            const keyword = $('#memberInput').val().trim();
-            if (!keyword) return;
-            
-            $.ajax({
-                url: '/cashier/api/member/search',
-                type: 'POST',
-                data: { keyword: keyword },
-                success: function(res) {
-                    if (res.code === 200) {
-                        currentMember = res.data;
-                        $('#memberName').text(res.data.name);
-                        $('#memberNo').text('会员号：' + res.data.memberNo);
-                        $('#memberBalance').text(res.data.balance);
-                        $('#memberPoints').text(res.data.points);
-                        $('#memberInfo').show();
-                    } else {
-                        alert(res.message);
-                        currentMember = null;
-                        $('#memberInfo').hide();
-                    }
-                },
-                error: function() {
-                    alert('未找到会员');
-                    currentMember = null;
-                    $('#memberInfo').hide();
-                }
-            });
-        }
+
+        $('#categoryList').on('click', '.category-item', function() {
+            $('.category-item').removeClass('active');
+            $(this).addClass('active');
+            const categoryId = parseInt($(this).data('id'));
+            renderProducts(categoryId);
+        });
+
+        renderProducts(0);
+        renderCart();
+        updateSummary();
     </script>
 </body>
 </html>

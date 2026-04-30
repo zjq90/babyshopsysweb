@@ -1,60 +1,42 @@
 package com.babyshop.entity;
 
+import com.babyshop.common.BaseEntity;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import lombok.EqualsAndHashCode;
 
-import javax.persistence.*;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Data
-@Entity
-@Table(name = "product")
-public class Product {
-    
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
-    @Column(name = "product_code", nullable = false, unique = true)
-    private String productCode;
-    
-    @Column(name = "barcode")
-    private String barcode;
-    
-    @Column(name = "name", nullable = false)
-    private String name;
-    
-    @Column(name = "category_id", nullable = false)
+@EqualsAndHashCode(callSuper = true)
+@TableName("product")
+public class Product extends BaseEntity {
+    private static final long serialVersionUID = 1L;
+
+    private String productNo;
+    private String productName;
+    private String barCode;
     private Long categoryId;
-    
-    @Column(name = "unit")
-    private String unit;
-    
-    @Column(name = "brand")
     private String brand;
-    
-    @Column(name = "description", columnDefinition = "TEXT")
-    private String description;
-    
-    @Column(name = "base_price", precision = 10, scale = 2)
-    private BigDecimal basePrice;
-    
-    @Column(name = "cost_price", precision = 10, scale = 2)
+    private String spec;
+    private String unit;
     private BigDecimal costPrice;
-    
-    @Column(name = "status")
+    private BigDecimal salePrice;
+    private BigDecimal vipPrice;
+    private Integer stock;
+    private Integer minStock;
+    private Integer maxStock;
+    private String image;
+    private String description;
+    private String suitableAge;
+    private Integer pointsExchange;
+    private Integer isHot;
+    private Integer isNew;
+    private Integer isRecommend;
+    private Integer sort;
     private Integer status;
-    
-    @Column(name = "has_spec")
-    private Integer hasSpec;
-    
-    @CreationTimestamp
-    @Column(name = "create_time", updatable = false)
-    private LocalDateTime createTime;
-    
-    @UpdateTimestamp
-    @Column(name = "update_time")
-    private LocalDateTime updateTime;
+
+    @TableField(exist = false)
+    private String categoryName;
 }

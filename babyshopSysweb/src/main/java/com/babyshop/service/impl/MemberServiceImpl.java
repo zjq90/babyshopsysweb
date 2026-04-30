@@ -1,11 +1,20 @@
 package com.babyshop.service.impl;
 
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
+import com.babyshop.common.PageResult;
+import com.babyshop.common.Result;
 import com.babyshop.entity.Member;
-import com.babyshop.entity.SystemConfig;
-import com.babyshop.repository.MemberRepository;
-import com.babyshop.repository.SystemConfigRepository;
+import com.babyshop.entity.MemberLevel;
+import com.babyshop.entity.PointRecord;
+import com.babyshop.mapper.MemberLevelMapper;
+import com.babyshop.mapper.MemberMapper;
+import com.babyshop.mapper.PointRecordMapper;
 import com.babyshop.service.MemberService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,189 +22,196 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Optional;
-import java.util.Random;
 
 @Service
-public class MemberServiceImpl implements MemberService {
-    
-    @Autowired
-    private MemberRepository memberRepository;
-    
-    @Autowired
-    private SystemConfigRepository configRepository;
-    
+@RequiredArgsConstructor
+public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> implements MemberService {
+
+    private final MemberLevelMapper memberLevelMapper;
+    private final PointRecordMapper pointRecordMapper;
+
     @Override
-    public Optional<Member> findById(Long id) {
-        return memberRepository.findById(id);
-    }
-    
-    @Override
-    public Optional<Member> findByMemberNo(String memberNo) {
-        return memberRepository.findByMemberNo(memberNo);
-    }
-    
-    @Override
-    public Optional<Member> findByPhone(String phone) {
-        return memberRepository.findByPhone(phone);
-    }
-    
-    @Override
-    public List<Member> findAll() {
-        return memberRepository.findAll();
-    }
-    
-    @Override
-    public List<Member> findByStatus(Integer status) {
-        return memberRepository.findByStatus(status);
-    }
-    
-    @Override
-    public List<Member> searchByKeyword(String keyword) {
-        return memberRepository.searchByKeyword(keyword);
-    }
-    
-    @Override
-    public Member save(Member member) {
-        return memberRepository.save(member);
-    }
-    
-    @Override
-    @Transactional
-    public void deleteById(Long id) {
-        memberRepository.deleteById(id);
-    }
-    
-    @Override
-    public boolean existsByMemberNo(String memberNo) {
-        return memberRepository.existsByMemberNo(memberNo);
-    }
-    
-    @Override
-    public boolean existsByPhone(String phone) {
-        return memberRepository.existsByPhone(phone);
-    }
-    
-    @Override
-    @Transactional
-    public Member createMember(Member member) {
-        if (member.getPhone() != null && existsByPhone(member.getPhone())) {
-            throw new RuntimeException("手机号已绑定会员");
+    public PageResult<Member> getPage(Integer pageNum, Integer pageSize, String keyword, Long levelId, Integer status) {
+        Page<Member> page = new Page<>(pageNum, pageSize);
+        LambdaQueryWrapper<Member> wrapper = new LambdaQueryWrapper<>();
+        
+        if (StrUtil.isNotBlank(keyword)) {
+            wrapper.and(w -> w.like(Member::getMemberName, keyword)
+                    .or().like(Member::getPhone, keyword)
+                    .or().like(Member::getMemberNo, keyword));
+        }
+        if (levelId != null) {
+            wrapper.eq(Member::getLevelId, levelId);
+        }
+        if (status != null) {
+            wrapper.eq(Member::getStatus, status);
+        }
+        wrapper.orderByDesc(Member::getCreateTime);
+        
+        Page<Member> result = this.page(page, wrapper);
+        
+        for (Member member : result.getRecords()) {
+            if (member.getLevelId() != null) {
+                MemberLevel level = memberLevelMapper.selectById(member.getLevelId());
+                if (level != null) {
+                    member.setLevelName(level.getLevelName());
+                    member.setDiscountRate(level.getDiscountRate());
+                }
+            }
         }
         
-        String memberNo = generateMemberNo();
-        while (existsByMemberNo(memberNo)) {
-            memberNo = generateMemberNo();
+        return new PageResult<>(result.getTotal(), result.getRecords(), pageNum, pageSize);
+    }
+
+    @Override
+    public Member getDetail(Long id) {
+        Member member = this.getById(id);
+        if (member != null && member.getLevelId() != null) {
+            MemberLevel level = memberLevelMapper.selectById(member.getLevelId());
+            if (level != null) {
+                member.setLevelName(level.getLevelName());
+                member.setDiscountRate(level.getDiscountRate());
+            }
         }
+        return member;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<Member> addMember(Member member) {
+        LambdaQueryWrapper<Member> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Member::getPhone, member.getPhone());
+        Member exist = this.getOne(wrapper);
+        if (exist != null) {
+            return Result.error("该手机号已被注册");
+        }
+        
+        String memberNo = "M" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) 
+                + IdUtil.getSnowflakeNextIdStr().substring(8, 14);
         member.setMemberNo(memberNo);
         
-        member.setStatus(member.getStatus() != null ? member.getStatus() : 1);
-        member.setLevel(member.getLevel() != null ? member.getLevel() : 1);
-        member.setBalance(member.getBalance() != null ? member.getBalance() : BigDecimal.ZERO);
-        member.setPoints(member.getPoints() != null ? member.getPoints() : 0);
-        
-        return memberRepository.save(member);
-    }
-    
-    @Override
-    @Transactional
-    public Member updateMember(Long id, Member member) {
-        Optional<Member> existingMemberOpt = memberRepository.findById(id);
-        if (!existingMemberOpt.isPresent()) {
-            throw new RuntimeException("会员不存在");
-        }
-        Member existingMember = existingMemberOpt.get();
-        
-        if (member.getName() != null) {
-            existingMember.setName(member.getName());
-        }
-        if (member.getPhone() != null && !member.getPhone().equals(existingMember.getPhone())) {
-            if (existsByPhone(member.getPhone())) {
-                throw new RuntimeException("手机号已被绑定");
-            }
-            existingMember.setPhone(member.getPhone());
-        }
-        if (member.getGender() != null) {
-            existingMember.setGender(member.getGender());
-        }
-        if (member.getBirthday() != null) {
-            existingMember.setBirthday(member.getBirthday());
-        }
-        if (member.getStatus() != null) {
-            existingMember.setStatus(member.getStatus());
-        }
-        if (member.getLevel() != null) {
-            existingMember.setLevel(member.getLevel());
-        }
-        
-        return memberRepository.save(existingMember);
-    }
-    
-    @Override
-    @Transactional
-    public boolean recharge(Long memberId, BigDecimal amount) {
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            return false;
-        }
-        int result = memberRepository.addBalance(memberId, amount);
-        return result > 0;
-    }
-    
-    @Override
-    @Transactional
-    public boolean deductBalance(Long memberId, BigDecimal amount) {
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            return false;
-        }
-        int result = memberRepository.deductBalance(memberId, amount);
-        return result > 0;
-    }
-    
-    @Override
-    @Transactional
-    public boolean addPoints(Long memberId, Integer points) {
-        if (points <= 0) {
-            return false;
-        }
-        int result = memberRepository.addPoints(memberId, points);
-        return result > 0;
-    }
-    
-    @Override
-    @Transactional
-    public boolean deductPoints(Long memberId, Integer points) {
-        if (points <= 0) {
-            return false;
-        }
-        int result = memberRepository.deductPoints(memberId, points);
-        return result > 0;
-    }
-    
-    @Override
-    public BigDecimal getPointsDeductionAmount(Integer points) {
-        if (points == null || points <= 0) {
-            return BigDecimal.ZERO;
-        }
-        
-        int rate = 100;
-        Optional<SystemConfig> configOpt = configRepository.findByConfigKey("payment.points.rate");
-        if (configOpt.isPresent()) {
-            try {
-                rate = Integer.parseInt(configOpt.get().getConfigValue());
-            } catch (NumberFormatException e) {
-                rate = 100;
+        if (member.getLevelId() == null) {
+            LambdaQueryWrapper<MemberLevel> levelWrapper = new LambdaQueryWrapper<>();
+            levelWrapper.orderByAsc(MemberLevel::getMinPoints).last("LIMIT 1");
+            MemberLevel defaultLevel = memberLevelMapper.selectOne(levelWrapper);
+            if (defaultLevel != null) {
+                member.setLevelId(defaultLevel.getId());
             }
         }
         
-        return new BigDecimal(points).divide(new BigDecimal(rate), 2, BigDecimal.ROUND_HALF_UP);
-    }
-    
-    @Override
-    public String generateMemberNo() {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
-        String datePrefix = LocalDateTime.now().format(formatter);
-        String random = String.format("%04d", new Random().nextInt(10000));
+        member.setTotalPoints(0);
+        member.setAvailablePoints(0);
+        member.setTotalBalance(BigDecimal.ZERO);
+        member.setTotalRecharge(BigDecimal.ZERO);
+        member.setTotalConsume(BigDecimal.ZERO);
+        member.setConsumeCount(0);
+        member.setStatus(1);
         
-        return "HY" + datePrefix + random;
+        this.save(member);
+        return Result.success("注册成功", member);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<Member> updateMember(Member member) {
+        Member exist = this.getById(member.getId());
+        if (exist == null) {
+            return Result.error("会员不存在");
+        }
+        
+        if (!exist.getPhone().equals(member.getPhone())) {
+            LambdaQueryWrapper<Member> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(Member::getPhone, member.getPhone()).ne(Member::getId, member.getId());
+            Member phoneExist = this.getOne(wrapper);
+            if (phoneExist != null) {
+                return Result.error("该手机号已被使用");
+            }
+        }
+        
+        this.updateById(member);
+        return Result.success("更新成功", member);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> deleteMember(List<Long> ids) {
+        this.removeByIds(ids);
+        return Result.success("删除成功");
+    }
+
+    @Override
+    public Result<Member> getByPhone(String phone) {
+        LambdaQueryWrapper<Member> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Member::getPhone, phone);
+        Member member = this.getOne(wrapper);
+        
+        if (member != null && member.getLevelId() != null) {
+            MemberLevel level = memberLevelMapper.selectById(member.getLevelId());
+            if (level != null) {
+                member.setLevelName(level.getLevelName());
+                member.setDiscountRate(level.getDiscountRate());
+            }
+        }
+        
+        return Result.success(member);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> updatePoints(Long memberId, Integer points, String type, String description) {
+        Member member = this.getById(memberId);
+        if (member == null) {
+            return Result.error("会员不存在");
+        }
+        
+        int currentAvailablePoints = member.getAvailablePoints() == null ? 0 : member.getAvailablePoints();
+        int currentTotalPoints = member.getTotalPoints() == null ? 0 : member.getTotalPoints();
+        int newPoints = currentAvailablePoints + points;
+        if (newPoints < 0) {
+            return Result.error("积分不足");
+        }
+        
+        member.setAvailablePoints(newPoints);
+        if (points > 0) {
+            member.setTotalPoints(currentTotalPoints + points);
+        }
+        this.updateById(member);
+        
+        PointRecord record = new PointRecord();
+        record.setRecordNo("PR" + IdUtil.getSnowflakeNextIdStr());
+        record.setMemberId(memberId);
+        record.setType(points > 0 ? 1 : 2);
+        record.setPoints(Math.abs(points));
+        record.setBalancePoints(newPoints);
+        record.setSourceType(type);
+        record.setDescription(description);
+        record.setStatus(1);
+        pointRecordMapper.insert(record);
+        
+        return Result.success();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Result<?> updateBalance(Long memberId, BigDecimal amount, String type) {
+        Member member = this.getById(memberId);
+        if (member == null) {
+            return Result.error("会员不存在");
+        }
+        
+        BigDecimal currentBalance = member.getTotalBalance() == null ? BigDecimal.ZERO : member.getTotalBalance();
+        BigDecimal currentRecharge = member.getTotalRecharge() == null ? BigDecimal.ZERO : member.getTotalRecharge();
+        BigDecimal newBalance = currentBalance.add(amount);
+        if (newBalance.compareTo(BigDecimal.ZERO) < 0) {
+            return Result.error("余额不足");
+        }
+        
+        member.setTotalBalance(newBalance);
+        if (amount.compareTo(BigDecimal.ZERO) > 0) {
+            member.setTotalRecharge(currentRecharge.add(amount));
+        }
+        this.updateById(member);
+        
+        return Result.success();
     }
 }

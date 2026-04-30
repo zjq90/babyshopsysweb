@@ -1,38 +1,27 @@
 package com.babyshop.entity;
 
+import com.babyshop.common.BaseEntity;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import lombok.EqualsAndHashCode;
 
-import javax.persistence.*;
-import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
-@Entity
-@Table(name = "product_category")
-public class ProductCategory {
-    
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
-    @Column(name = "name", nullable = false)
-    private String name;
-    
-    @Column(name = "parent_id")
+@EqualsAndHashCode(callSuper = true)
+@TableName("product_category")
+public class ProductCategory extends BaseEntity {
+    private static final long serialVersionUID = 1L;
+
+    private String categoryName;
     private Long parentId;
-    
-    @Column(name = "sort_order")
-    private Integer sortOrder;
-    
-    @Column(name = "status")
+    private Integer level;
+    private Integer sort;
+    private String icon;
+    private String description;
     private Integer status;
-    
-    @CreationTimestamp
-    @Column(name = "create_time", updatable = false)
-    private LocalDateTime createTime;
-    
-    @UpdateTimestamp
-    @Column(name = "update_time")
-    private LocalDateTime updateTime;
+
+    @TableField(exist = false)
+    private List<ProductCategory> children;
 }

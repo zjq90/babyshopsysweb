@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品管理 - 母婴店收银系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; }
+        body { background-color: #f5f7fa; font-family: 'Microsoft YaHei', sans-serif; }
+        .sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%); color: #fff; overflow-y: auto; z-index: 1000; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-header h4 { margin: 0; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .sidebar-menu { padding: 10px 0; }
+        .menu-item { padding: 12px 20px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.8); text-decoration: none; }
+        .menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.1); color: #fff; border-left: 3px solid #3498db; }
+        .menu-item i { font-size: 18px; width: 24px; }
+        .menu-group-title { padding: 15px 20px 8px; font-size: 12px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .main-content { margin-left: 240px; min-height: 100vh; }
+        .top-navbar { background: #fff; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .top-navbar h5 { margin: 0; color: #2c3e50; font-weight: bold; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #3498db, #2980b9); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; }
+        .content-area { padding: 30px; }
+        .card { border: none; border-radius: 10px; box-shadow: 0 2px 15px rgba(0,0,0,0.03); }
+        .card-header { background: #fff; border-bottom: 1px solid #eee; padding: 18px 25px; border-radius: 10px 10px 0 0 !important; }
+        .card-header h6 { margin: 0; font-weight: bold; color: #2c3e50; }
+        .btn-primary { background: linear-gradient(135deg, #3498db, #2980b9); border: none; border-radius: 8px; padding: 8px 20px; }
+        .btn-success { background: linear-gradient(135deg, #27ae60, #2ecc71); border: none; border-radius: 8px; padding: 8px 20px; }
+        .btn-warning { background: linear-gradient(135deg, #e67e22, #f39c12); border: none; border-radius: 8px; padding: 8px 20px; color: #fff; }
+        .btn-danger { background: linear-gradient(135deg, #e74c3c, #c0392b); border: none; border-radius: 8px; padding: 8px 20px; }
+        .table th { background: #f8f9fa; border-bottom: 2px solid #e9ecef; font-weight: 600; color: #2c3e50; }
+        .table td { vertical-align: middle; }
+        .table tr:hover { background: #f8f9fa; }
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+        .search-box { background: #f8f9fa; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .form-control, .form-select { border-radius: 8px; border: 1px solid #e9ecef; }
+        .form-control:focus, .form-select:focus { border-color: #3498db; box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25); }
+        .pagination .page-link { border-radius: 8px; margin: 0 2px; color: #2c3e50; }
+        .pagination .page-item.active .page-link { background: linear-gradient(135deg, #3498db, #2980b9); border-color: #3498db; }
+        .action-btn { padding: 4px 10px; font-size: 12px; border-radius: 6px; margin: 0 2px; }
+        .modal-content { border-radius: 12px; border: none; }
+        .alert-info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        .product-img { width: 50px; height: 50px; background: #f8f9fa; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #adb5bd; font-size: 20px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h4><i class="bi bi-bag-heart"></i> 爱婴坊</h4>
+        </div>
+        <div class="sidebar-menu">
+            <div class="menu-group-title">收银管理</div>
+            <a href="/cashier" class="menu-item"><i class="bi bi-cash-coin"></i><span>收银台</span></a>
+            <a href="/" class="menu-item"><i class="bi bi-house"></i><span>返回首页</span></a>
+            <div class="menu-group-title">会员管理</div>
+            <a href="/member/list" class="menu-item"><i class="bi bi-people"></i><span>会员列表</span></a>
+            <a href="/baby/list" class="menu-item"><i class="bi bi-eyeglasses"></i><span>宝宝档案</span></a>
+            <a href="/level/list" class="menu-item"><i class="bi bi-award"></i><span>会员等级</span></a>
+            <div class="menu-group-title">营销管理</div>
+            <a href="/recharge/list" class="menu-item"><i class="bi bi-wallet2"></i><span>储值管理</span></a>
+            <a href="/coupon/list" class="menu-item"><i class="bi bi-ticket-perforated"></i><span>优惠券管理</span></a>
+            <a href="/point/list" class="menu-item"><i class="bi bi-gem"></i><span>积分管理</span></a>
+            <div class="menu-group-title">商品管理</div>
+            <a href="/product/list" class="menu-item active"><i class="bi bi-box-seam"></i><span>商品列表</span></a>
+            <a href="/product/category/list" class="menu-item"><i class="bi bi-folder"></i><span>商品分类</span></a>
+            <div class="menu-group-title">智能关怀</div>
+            <a href="/care/list" class="menu-item"><i class="bi bi-bell"></i><span>关怀提醒</span></a>
+            <a href="/parenting/list" class="menu-item"><i class="bi bi-book"></i><span>育儿知识</span></a>
+            <div class="menu-group-title">系统管理</div>
+            <a href="/config/list" class="menu-item"><i class="bi bi-gear"></i><span>系统配置</span></a>
+            <a href="/hardware/list" class="menu-item"><i class="bi bi-printer"></i><span>硬件配置</span></a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-navbar">
+            <h5><i class="bi bi-box-seam"></i> 商品管理</h5>
+            <div class="user-info">
+                <span style="color: #7f8c8d; font-size: 14px;"><i class="bi bi-clock"></i> <span id="currentTime"></span></span>
+                <div class="user-avatar">管</div>
+            </div>
+        </div>
+        
+        <div class="content-area">
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <i class="bi bi-info-circle"></i> <strong>提示：</strong>请确保数据库已初始化，否则将使用模拟数据演示。
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="search-box">
+                <form id="searchForm" class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" id="keyword" placeholder="搜索商品名称/条码">
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="categoryId">
+                            <option value="">全部分类</option>
+                            <option value="1">奶粉</option>
+                            <option value="2">辅食</option>
+                            <option value="3">纸尿裤</option>
+                            <option value="4">玩具</option>
+                            <option value="5">服装</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="status">
+                            <option value="">全部状态</option>
+                            <option value="1">上架</option>
+                            <option value="0">下架</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <button type="button" class="btn btn-primary" onclick="searchProducts()"><i class="bi bi-search"></i> 搜索</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetSearch()"><i class="bi bi-arrow-counterclockwise"></i> 重置</button>
+                        <button type="button" class="btn btn-success float-end" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                            <i class="bi bi-plus-lg"></i> 新增商品
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6><i class="bi bi-list-ul"></i> 商品列表 <small id="dataSourceInfo" class="text-muted">(演示数据)</small></h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;"><input type="checkbox" id="selectAll" class="form-check-input"></th>
+                                    <th>商品信息</th>
+                                    <th>分类</th>
+                                    <th>成本价</th>
+                                    <th>售价</th>
+                                    <th>VIP价</th>
+                                    <th>库存</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productTableBody">
+                                <tr><td colspan="9" class="text-center text-muted py-4">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer d-flex justify-content-between align-items-center">
+                    <div class="text-muted" id="pageInfo">共 0 条数据</div>
+                    <nav><ul class="pagination mb-0" id="pagination"></ul></nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addProductModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-lg"></i> 新增商品</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="addProductForm">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">商品名称 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="productName" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">商品分类</label>
+                                <select class="form-select" name="categoryId">
+                                    <option value="1">奶粉</option>
+                                    <option value="2">辅食</option>
+                                    <option value="3">纸尿裤</option>
+                                    <option value="4">玩具</option>
+                                    <option value="5">服装</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">条码</label>
+                                <input type="text" class="form-control" name="barCode">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">品牌</label>
+                                <input type="text" class="form-control" name="brand">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">规格</label>
+                                <input type="text" class="form-control" name="spec">
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label class="form-label">单位</label>
+                                <input type="text" class="form-control" name="unit" value="个">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">成本价</label>
+                                <input type="number" step="0.01" class="form-control" name="costPrice" value="0">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">售价 <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" class="form-control" name="salePrice" value="0" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">VIP价</label>
+                                <input type="number" step="0.01" class="form-control" name="vipPrice" value="0">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">库存</label>
+                                <input type="number" class="form-control" name="stock" value="0">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">最低库存</label>
+                                <input type="number" class="form-control" name="minStock" value="10">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">最高库存</label>
+                                <input type="number" class="form-control" name="maxStock" value="1000">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">适用月龄</label>
+                                <input type="text" class="form-control" name="suitableAge" placeholder="如: 0-6个月">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">积分兑换</label>
+                                <input type="number" class="form-control" name="pointsExchange" value="0">
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label class="form-label">热销</label>
+                                <select class="form-select" name="isHot">
+                                    <option value="0">否</option>
+                                    <option value="1">是</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label class="form-label">新品</label>
+                                <select class="form-select" name="isNew">
+                                    <option value="0">否</option>
+                                    <option value="1">是</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label class="form-label">推荐</label>
+                                <select class="form-select" name="isRecommend">
+                                    <option value="0">否</option>
+                                    <option value="1">是</option>
+                                </select>
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">商品描述</label>
+                                <textarea class="form-control" name="description" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editProductModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil"></i> 编辑商品</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="editProductForm">
+                    <input type="hidden" id="editProductId" name="id">
+                    <div class="modal-body" id="editProductBody">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 10;
+        let useMockData = false;
+        
+        const mockProducts = [
+            {id: 1, productNo: 'P001', productName: '爱他美卓萃奶粉1段', barCode: '6901234567890', categoryId: 1, categoryName: '奶粉', brand: '爱他美', spec: '900g/罐', unit: '罐', costPrice: 280.00, salePrice: 368.00, vipPrice: 350.00, stock: 50, minStock: 10, maxStock: 100, suitableAge: '0-6个月', isHot: 1, isNew: 0, isRecommend: 1, sort: 1, status: 1},
+            {id: 2, productNo: 'P002', productName: '飞鹤星飞帆奶粉2段', barCode: '6901234567891', categoryId: 1, categoryName: '奶粉', brand: '飞鹤', spec: '700g/罐', unit: '罐', costPrice: 220.00, salePrice: 298.00, vipPrice: 285.00, stock: 80, minStock: 10, maxStock: 150, suitableAge: '6-12个月', isHot: 1, isNew: 0, isRecommend: 1, sort: 2, status: 1},
+            {id: 3, productNo: 'P003', productName: '嘉宝米粉原味', barCode: '6901234567892', categoryId: 2, categoryName: '辅食', brand: '嘉宝', spec: '225g/罐', unit: '罐', costPrice: 45.00, salePrice: 68.00, vipPrice: 65.00, stock: 120, minStock: 20, maxStock: 200, suitableAge: '6个月+', isHot: 0, isNew: 1, isRecommend: 0, sort: 3, status: 1},
+            {id: 4, productNo: 'P004', productName: '花王纸尿裤M码', barCode: '6901234567893', categoryId: 3, categoryName: '纸尿裤', brand: '花王', spec: '64片/包', unit: '包', costPrice: 85.00, salePrice: 128.00, vipPrice: 120.00, stock: 200, minStock: 30, maxStock: 300, suitableAge: '6-11kg', isHot: 1, isNew: 0, isRecommend: 1, sort: 4, status: 1},
+            {id: 5, productNo: 'P005', productName: '费雪摇铃玩具套装', barCode: '6901234567894', categoryId: 4, categoryName: '玩具', brand: '费雪', spec: '10件/套', unit: '套', costPrice: 55.00, salePrice: 89.00, vipPrice: 85.00, stock: 60, minStock: 10, maxStock: 100, suitableAge: '0-3岁', isHot: 0, isNew: 1, isRecommend: 0, sort: 5, status: 1},
+            {id: 6, productNo: 'P006', productName: '全棉时代婴儿连体衣', barCode: '6901234567895', categoryId: 5, categoryName: '服装', brand: '全棉时代', spec: '73码', unit: '件', costPrice: 60.00, salePrice: 99.00, vipPrice: 95.00, stock: 40, minStock: 10, maxStock: 80, suitableAge: '6-9个月', isHot: 0, isNew: 0, isRecommend: 1, sort: 6, status: 1},
+            {id: 7, productNo: 'P007', productName: '合生元益生菌', barCode: '6901234567896', categoryId: 2, categoryName: '辅食', brand: '合生元', spec: '48袋/盒', unit: '盒', costPrice: 160.00, salePrice: 238.00, vipPrice: 225.00, stock: 30, minStock: 5, maxStock: 50, suitableAge: '0-3岁', isHot: 1, isNew: 0, isRecommend: 1, sort: 7, status: 1},
+            {id: 8, productNo: 'P008', productName: '帮宝适拉拉裤L码', barCode: '6901234567897', categoryId: 3, categoryName: '纸尿裤', brand: '帮宝适', spec: '50片/包', unit: '包', costPrice: 75.00, salePrice: 108.00, vipPrice: 102.00, stock: 150, minStock: 20, maxStock: 200, suitableAge: '9-14kg', isHot: 0, isNew: 0, isRecommend: 0, sort: 8, status: 1}
+        ];
+
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            document.getElementById('currentTime').textContent = timeStr;
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        function getMockData() {
+            const keyword = $('#keyword').val().toLowerCase();
+            const categoryId = $('#categoryId').val();
+            const status = $('#status').val();
+            
+            let filtered = mockProducts.filter(p => {
+                let match = true;
+                if (keyword) {
+                    match = match && (
+                        (p.productName && p.productName.toLowerCase().indexOf(keyword) >= 0) ||
+                        (p.barCode && p.barCode.indexOf(keyword) >= 0)
+                    );
+                }
+                if (categoryId) {
+                    match = match && (p.categoryId == categoryId);
+                }
+                if (status !== '') {
+                    match = match && (p.status == status);
+                }
+                return match;
+            });
+
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const rows = filtered.slice(start, end);
+            const total = filtered.length;
+            const pages = Math.ceil(total / pageSize);
+
+            return {total: total, rows: rows, pageNum: currentPage, pageSize: pageSize, pages: pages};
+        }
+
+        function loadProducts() {
+            const keyword = $('#keyword').val();
+            const categoryId = $('#categoryId').val();
+            const status = $('#status').val();
+
+            $.ajax({
+                url: '/product/page',
+                method: 'GET',
+                data: {pageNum: currentPage, pageSize: pageSize, categoryId: categoryId, keyword: keyword, status: status},
+                success: function(res) {
+                    useMockData = false;
+                    $('#dataSourceInfo').text('(真实数据)');
+                    renderTable(res);
+                    renderPagination(res);
+                },
+                error: function() {
+                    useMockData = true;
+                    $('#dataSourceInfo').text('(演示数据 - 数据库未连接)');
+                    const mockData = getMockData();
+                    renderTable(mockData);
+                    renderPagination(mockData);
+                }
+            });
+        }
+
+        function renderTable(data) {
+            const rows = data.rows || [];
+            if (rows.length === 0) {
+                $('#productTableBody').html('<tr><td colspan="9" class="text-center text-muted py-4">暂无商品数据</td></tr>');
+                return;
+            }
+
+            let html = '';
+            rows.forEach(function(p) {
+                const statusBadge = p.status === 1 ? '<span class="badge badge-success">上架</span>' : '<span class="badge badge-danger">下架</span>';
+                const stockClass = p.stock <= p.minStock ? 'text-danger' : 'text-primary';
+                
+                html += `
+                    <tr>
+                        <td><input type="checkbox" class="form-check-input product-check" value="${p.id}"></td>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="product-img"><i class="bi bi-box"></i></div>
+                                <div>
+                                    <div class="fw-bold">${p.productName || '-'}</div>
+                                    <div class="text-muted small">${p.brand || '-'}</div>
+                                    <div class="text-muted small">${p.productNo || ''} | ${p.barCode || ''}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-info">${p.categoryName || '-'}</span></td>
+                        <td class="text-muted">¥${(p.costPrice || 0).toFixed(2)}</td>
+                        <td class="fw-bold text-primary">¥${(p.salePrice || 0).toFixed(2)}</td>
+                        <td class="fw-bold text-success">¥${(p.vipPrice || 0).toFixed(2)}</td>
+                        <td><span class="${stockClass} fw-bold">${p.stock || 0}</span></td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-warning action-btn" onclick="editProduct(${p.id})"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-outline-danger action-btn" onclick="deleteProduct(${p.id})"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+            $('#productTableBody').html(html);
+        }
+
+        function renderPagination(data) {
+            const total = data.total || 0;
+            const pageNum = data.pageNum || 1;
+            const pages = data.pages || 1;
+
+            $('#pageInfo').text(`共 ${total} 条数据`);
+
+            if (pages <= 1) {
+                $('#pagination').html('');
+                return;
+            }
+
+            let html = '';
+            html += `<li class="page-item ${pageNum <= 1 ? 'disabled' : ''}"><a class="page-link" href="#" onclick="goPage(${pageNum - 1})"><i class="bi bi-chevron-left"></i></a></li>`;
+            for (let i = 1; i <= pages; i++) {
+                if (i === 1 || i === pages || (i >= pageNum - 2 && i <= pageNum + 2)) {
+                    html += `<li class="page-item ${i === pageNum ? 'active' : ''}"><a class="page-link" href="#" onclick="goPage(${i})">${i}</a></li>`;
+                } else if (i === pageNum - 3 || i === pageNum + 3) {
+                    html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                }
+            }
+            html += `<li class="page-item ${pageNum >= pages ? 'disabled' : ''}"><a class="page-link" href="#" onclick="goPage(${pageNum + 1})"><i class="bi bi-chevron-right"></i></a></li>`;
+            $('#pagination').html(html);
+        }
+
+        function goPage(page) { currentPage = page; loadProducts(); return false; }
+        function searchProducts() { currentPage = 1; loadProducts(); }
+        function resetSearch() { $('#keyword').val(''); $('#categoryId').val(''); $('#status').val(''); currentPage = 1; loadProducts(); }
+
+        function editProduct(id) {
+            let product = null;
+            if (useMockData) {
+                product = mockProducts.find(p => p.id === id);
+            }
+            if (!product) {
+                $.ajax({url: '/product/detail/' + id, method: 'GET', async: false, success: function(res) { if (res.code === 200) product = res.data; }});
+            }
+            if (product) {
+                $('#editProductId').val(product.id);
+                let html = `
+                    <div class="row">
+                        <div class="col-md-4 mb-3"><label class="form-label">商品名称</label><input type="text" class="form-control" name="productName" value="${product.productName || ''}"></div>
+                        <div class="col-md-4 mb-3"><label class="form-label">商品分类</label><select class="form-select" name="categoryId"><option value="1">奶粉</option><option value="2">辅食</option><option value="3">纸尿裤</option><option value="4">玩具</option><option value="5">服装</option></select></div>
+                        <div class="col-md-4 mb-3"><label class="form-label">条码</label><input type="text" class="form-control" name="barCode" value="${product.barCode || ''}"></div>
+                        <div class="col-md-3 mb-3"><label class="form-label">品牌</label><input type="text" class="form-control" name="brand" value="${product.brand || ''}"></div>
+                        <div class="col-md-3 mb-3"><label class="form-label">规格</label><input type="text" class="form-control" name="spec" value="${product.spec || ''}"></div>
+                        <div class="col-md-2 mb-3"><label class="form-label">单位</label><input type="text" class="form-control" name="unit" value="${product.unit || '个'}"></div>
+                        <div class="col-md-4 mb-3"><label class="form-label">成本价</label><input type="number" step="0.01" class="form-control" name="costPrice" value="${product.costPrice || 0}"></div>
+                        <div class="col-md-4 mb-3"><label class="form-label">售价</label><input type="number" step="0.01" class="form-control" name="salePrice" value="${product.salePrice || 0}"></div>
+                        <div class="col-md-4 mb-3"><label class="form-label">VIP价</label><input type="number" step="0.01" class="form-control" name="vipPrice" value="${product.vipPrice || 0}"></div>
+                        <div class="col-md-4 mb-3"><label class="form-label">库存</label><input type="number" class="form-control" name="stock" value="${product.stock || 0}"></div>
+                        <div class="col-md-4 mb-3"><label class="form-label">状态</label><select class="form-select" name="status"><option value="1" ${product.status === 1 ? 'selected' : ''}>上架</option><option value="0" ${product.status === 0 ? 'selected' : ''}>下架</option></select></div>
+                        <div class="col-md-12 mb-3"><label class="form-label">商品描述</label><textarea class="form-control" name="description" rows="2">${product.description || ''}</textarea></div>
+                    </div>
+                `;
+                $('#editProductBody').html(html);
+                $('#editProductBody select[name="categoryId"]').val(product.categoryId);
+                new bootstrap.Modal(document.getElementById('editProductModal')).show();
+            }
+        }
+
+        function deleteProduct(id) {
+            if (confirm('确定要删除该商品吗？')) {
+                if (useMockData) {
+                    const index = mockProducts.findIndex(p => p.id === id);
+                    if (index >= 0) { mockProducts.splice(index, 1); alert('删除成功（演示模式）'); loadProducts(); }
+                } else {
+                    $.ajax({url: '/product/delete', method: 'POST', contentType: 'application/json', data: JSON.stringify([id]), success: function(res) {
+                        if (res.code === 200) { alert('删除成功'); loadProducts(); } else { alert(res.message || '删除失败'); }
+                    }});
+                }
+            }
+        }
+
+        $('#addProductForm').submit(function(e) {
+            e.preventDefault();
+            const formData = $(this).serializeArray();
+            const data = {};
+            formData.forEach(item => { data[item.name] = item.value; });
+
+            if (useMockData) {
+                data.id = mockProducts.length + 1;
+                data.productNo = 'P' + String(data.id).padStart(3, '0');
+                data.costPrice = parseFloat(data.costPrice) || 0;
+                data.salePrice = parseFloat(data.salePrice) || 0;
+                data.vipPrice = parseFloat(data.vipPrice) || 0;
+                data.stock = parseInt(data.stock) || 0;
+                data.minStock = parseInt(data.minStock) || 10;
+                data.maxStock = parseInt(data.maxStock) || 1000;
+                data.pointsExchange = parseInt(data.pointsExchange) || 0;
+                data.isHot = parseInt(data.isHot) || 0;
+                data.isNew = parseInt(data.isNew) || 0;
+                data.isRecommend = parseInt(data.isRecommend) || 0;
+                data.sort = parseInt(data.sort) || mockProducts.length + 1;
+                data.status = 1;
+                const categories = {1: '奶粉', 2: '辅食', 3: '纸尿裤', 4: '玩具', 5: '服装'};
+                data.categoryName = categories[parseInt(data.categoryId)] || '其他';
+                mockProducts.push(data);
+                alert('添加成功（演示模式）');
+                bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+                $('#addProductForm')[0].reset();
+                loadProducts();
+            } else {
+                $.ajax({url: '/product/add', method: 'POST', contentType: 'application/json', data: JSON.stringify(data), success: function(res) {
+                    if (res.code === 200) { alert('添加成功'); bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide(); loadProducts(); }
+                }});
+            }
+        });
+
+        $('#editProductForm').submit(function(e) {
+            e.preventDefault();
+            const formData = $(this).serializeArray();
+            const data = {};
+            formData.forEach(item => { data[item.name] = item.value; });
+            data.id = parseInt(data.id);
+
+            if (useMockData) {
+                const index = mockProducts.findIndex(p => p.id === data.id);
+                if (index >= 0) {
+                    data.costPrice = parseFloat(data.costPrice) || 0;
+                    data.salePrice = parseFloat(data.salePrice) || 0;
+                    data.vipPrice = parseFloat(data.vipPrice) || 0;
+                    data.stock = parseInt(data.stock) || 0;
+                    data.status = parseInt(data.status) || 1;
+                    Object.assign(mockProducts[index], data);
+                    alert('更新成功（演示模式）');
+                    bootstrap.Modal.getInstance(document.getElementById('editProductModal')).hide();
+                    loadProducts();
+                }
+            } else {
+                $.ajax({url: '/product/update', method: 'POST', contentType: 'application/json', data: JSON.stringify(data), success: function(res) {
+                    if (res.code === 200) { alert('更新成功'); bootstrap.Modal.getInstance(document.getElementById('editProductModal')).hide(); loadProducts(); }
+                }});
+            }
+        });
+
+        $('#selectAll').change(function() { $('.product-check').prop('checked', $(this).prop('checked')); });
+
+        loadProducts();
+    </script>
+</body>
+</html>

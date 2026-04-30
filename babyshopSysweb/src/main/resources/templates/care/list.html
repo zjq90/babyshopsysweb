@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关怀提醒 - 母婴店收银系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; }
+        body { background-color: #f5f7fa; font-family: 'Microsoft YaHei', sans-serif; }
+        .sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%); color: #fff; overflow-y: auto; z-index: 1000; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-header h4 { margin: 0; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .sidebar-menu { padding: 10px 0; }
+        .menu-item { padding: 12px 20px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,0.8); text-decoration: none; }
+        .menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.1); color: #fff; border-left: 3px solid #3498db; }
+        .menu-item i { font-size: 18px; width: 24px; }
+        .menu-group-title { padding: 15px 20px 8px; font-size: 12px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; }
+        .main-content { margin-left: 240px; min-height: 100vh; }
+        .top-navbar { background: #fff; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .top-navbar h5 { margin: 0; color: #2c3e50; font-weight: bold; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #3498db, #2980b9); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; }
+        .content-area { padding: 30px; }
+        .card { border: none; border-radius: 10px; box-shadow: 0 2px 15px rgba(0,0,0,0.03); }
+        .card-header { background: #fff; border-bottom: 1px solid #eee; padding: 18px 25px; border-radius: 10px 10px 0 0 !important; }
+        .card-header h6 { margin: 0; font-weight: bold; color: #2c3e50; }
+        .btn-primary { background: linear-gradient(135deg, #3498db, #2980b9); border: none; border-radius: 8px; padding: 8px 20px; }
+        .btn-success { background: linear-gradient(135deg, #27ae60, #2ecc71); border: none; border-radius: 8px; padding: 8px 20px; }
+        .btn-warning { background: linear-gradient(135deg, #e67e22, #f39c12); border: none; border-radius: 8px; padding: 8px 20px; color: #fff; }
+        .btn-danger { background: linear-gradient(135deg, #e74c3c, #c0392b); border: none; border-radius: 8px; padding: 8px 20px; }
+        .table th { background: #f8f9fa; border-bottom: 2px solid #e9ecef; font-weight: 600; color: #2c3e50; }
+        .table td { vertical-align: middle; }
+        .table tr:hover { background: #f8f9fa; }
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+        .search-box { background: #f8f9fa; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .form-control, .form-select { border-radius: 8px; border: 1px solid #e9ecef; }
+        .pagination .page-link { border-radius: 8px; margin: 0 2px; color: #2c3e50; }
+        .pagination .page-item.active .page-link { background: linear-gradient(135deg, #3498db, #2980b9); border-color: #3498db; }
+        .action-btn { padding: 4px 10px; font-size: 12px; border-radius: 6px; margin: 0 2px; }
+        .modal-content { border-radius: 12px; border: none; }
+        .alert-info { background: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-header"><h4><i class="bi bi-bag-heart"></i> 爱婴坊</h4></div>
+        <div class="sidebar-menu">
+            <div class="menu-group-title">收银管理</div>
+            <a href="/cashier" class="menu-item"><i class="bi bi-cash-coin"></i><span>收银台</span></a>
+            <a href="/" class="menu-item"><i class="bi bi-house"></i><span>返回首页</span></a>
+            <div class="menu-group-title">会员管理</div>
+            <a href="/member/list" class="menu-item"><i class="bi bi-people"></i><span>会员列表</span></a>
+            <a href="/baby/list" class="menu-item"><i class="bi bi-eyeglasses"></i><span>宝宝档案</span></a>
+            <a href="/level/list" class="menu-item"><i class="bi bi-award"></i><span>会员等级</span></a>
+            <div class="menu-group-title">营销管理</div>
+            <a href="/recharge/list" class="menu-item"><i class="bi bi-wallet2"></i><span>储值管理</span></a>
+            <a href="/coupon/list" class="menu-item"><i class="bi bi-ticket-perforated"></i><span>优惠券管理</span></a>
+            <a href="/point/list" class="menu-item"><i class="bi bi-gem"></i><span>积分管理</span></a>
+            <div class="menu-group-title">商品管理</div>
+            <a href="/product/list" class="menu-item"><i class="bi bi-box-seam"></i><span>商品列表</span></a>
+            <a href="/product/category/list" class="menu-item"><i class="bi bi-folder"></i><span>商品分类</span></a>
+            <div class="menu-group-title">智能关怀</div>
+            <a href="/care/list" class="menu-item active"><i class="bi bi-bell"></i><span>关怀提醒</span></a>
+            <a href="/parenting/list" class="menu-item"><i class="bi bi-book"></i><span>育儿知识</span></a>
+            <div class="menu-group-title">系统管理</div>
+            <a href="/config/list" class="menu-item"><i class="bi bi-gear"></i><span>系统配置</span></a>
+            <a href="/hardware/list" class="menu-item"><i class="bi bi-printer"></i><span>硬件配置</span></a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-navbar">
+            <h5><i class="bi bi-bell"></i> 关怀提醒</h5>
+            <div class="user-info">
+                <span style="color: #7f8c8d; font-size: 14px;"><i class="bi bi-clock"></i> <span id="currentTime"></span></span>
+                <div class="user-avatar">管</div>
+            </div>
+        </div>
+        
+        <div class="content-area">
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <i class="bi bi-info-circle"></i> <strong>提示：</strong>系统会根据宝宝生日、月龄等信息自动生成关怀提醒，包括生日祝福、疫苗提醒、月龄匹配商品推荐等。
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div><h3 class="mb-0 text-danger">23</h3><small class="text-muted">今日待提醒</small></div>
+                            <div class="text-danger fs-1"><i class="bi bi-exclamation-circle"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div><h3 class="mb-0 text-warning">45</h3><small class="text-muted">本周待提醒</small></div>
+                            <div class="text-warning fs-1"><i class="bi bi-clock"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div><h3 class="mb-0 text-success">156</h3><small class="text-muted">已完成</small></div>
+                            <div class="text-success fs-1"><i class="bi bi-check-circle"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body d-flex justify-content-between align-items-center">
+                            <div><h3 class="mb-0 text-primary">8</h3><small class="text-muted">生日祝福</small></div>
+                            <div class="text-primary fs-1"><i class="bi bi-cake2"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-box">
+                <form class="row g-3">
+                    <div class="col-md-3"><input type="text" class="form-control" id="keyword" placeholder="搜索标题/内容"></div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="reminderType">
+                            <option value="">全部类型</option>
+                            <option value="1">生日祝福</option>
+                            <option value="2">疫苗提醒</option>
+                            <option value="3">商品推荐</option>
+                            <option value="4">回访提醒</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="status">
+                            <option value="">全部状态</option>
+                            <option value="0">待提醒</option>
+                            <option value="1">已提醒</option>
+                            <option value="2">已完成</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <button type="button" class="btn btn-primary" onclick="searchReminders()"><i class="bi bi-search"></i> 搜索</button>
+                        <button type="button" class="btn btn-secondary" onclick="resetSearch()"><i class="bi bi-arrow-counterclockwise"></i> 重置</button>
+                        <button type="button" class="btn btn-success float-end" data-bs-toggle="modal" data-bs-target="#addReminderModal">
+                            <i class="bi bi-plus-lg"></i> 新建提醒
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6><i class="bi bi-list-ul"></i> 提醒列表 <small id="dataSourceInfo" class="text-muted">(演示数据)</small></h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;"><input type="checkbox" id="selectAll" class="form-check-input"></th>
+                                    <th>提醒类型</th>
+                                    <th>标题</th>
+                                    <th>会员信息</th>
+                                    <th>提醒时间</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reminderTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer d-flex justify-content-between align-items-center">
+                    <div class="text-muted" id="pageInfo">共 0 条数据</div>
+                    <nav><ul class="pagination mb-0" id="pagination"></ul></nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addReminderModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-lg"></i> 新建关怀提醒</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form id="addReminderForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">会员ID <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" name="memberId" required placeholder="输入会员ID">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">提醒类型</label>
+                            <select class="form-select" name="reminderType">
+                                <option value="1">生日祝福</option>
+                                <option value="2">疫苗提醒</option>
+                                <option value="3">商品推荐</option>
+                                <option value="4">回访提醒</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">标题 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="title" required placeholder="如: 宝宝生日祝福">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">提醒时间</label>
+                            <input type="date" class="form-control" name="reminderTime">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">提醒内容</label>
+                            <textarea class="form-control" name="content" rows="3" placeholder="请输入提醒内容"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let currentPage = 1;
+        const pageSize = 10;
+        let useMockData = false;
+        
+        const mockReminders = [
+            {id: 1, memberId: 1, memberName: '张三', memberPhone: '13800138001', reminderType: 1, title: '宝宝生日祝福', content: '张小小今天满3个月了，送上生日祝福！', reminderTime: '2024-04-22', status: 0},
+            {id: 2, memberId: 2, memberName: '李四', memberPhone: '13800138002', reminderType: 2, title: '疫苗接种提醒', content: '李乐乐需要接种第三针疫苗，请提前预约。', reminderTime: '2024-04-25', status: 0},
+            {id: 3, memberId: 5, memberName: '孙七', memberPhone: '13800138005', reminderType: 3, title: '商品推荐', content: '根据孙宝宝月龄，推荐6-9个月辅食。', reminderTime: '2024-04-20', status: 1},
+            {id: 4, memberId: 3, memberName: '王五', memberPhone: '13800138003', reminderType: 4, title: '电话回访', content: '购买奶粉后回访，了解使用情况。', reminderTime: '2024-04-18', status: 2},
+            {id: 5, memberId: 1, memberName: '张三', memberPhone: '13800138001', reminderType: 3, title: '奶粉推荐', content: '根据张小小月龄，推荐2段奶粉。', reminderTime: '2024-04-23', status: 0}
+        ];
+
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleString('zh-CN', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+            document.getElementById('currentTime').textContent = timeStr;
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        function getMockData() {
+            const keyword = $('#keyword').val().toLowerCase();
+            const reminderType = $('#reminderType').val();
+            const status = $('#status').val();
+            
+            let filtered = mockReminders.filter(r => {
+                let match = true;
+                if (keyword) {
+                    match = match && (
+                        (r.title && r.title.toLowerCase().indexOf(keyword) >= 0) ||
+                        (r.content && r.content.toLowerCase().indexOf(keyword) >= 0)
+                    );
+                }
+                if (reminderType) {
+                    match = match && (r.reminderType == reminderType);
+                }
+                if (status !== '') {
+                    match = match && (r.status == status);
+                }
+                return match;
+            });
+
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const rows = filtered.slice(start, end);
+            return {total: filtered.length, rows: rows, pageNum: currentPage, pageSize: pageSize, pages: Math.ceil(filtered.length / pageSize)};
+        }
+
+        function loadReminders() {
+            $.ajax({
+                url: '/care/page',
+                method: 'GET',
+                data: {pageNum: currentPage, pageSize: pageSize},
+                success: function(res) {
+                    useMockData = false;
+                    $('#dataSourceInfo').text('(真实数据)');
+                    renderTable(res);
+                    renderPagination(res);
+                },
+                error: function() {
+                    useMockData = true;
+                    $('#dataSourceInfo').text('(演示数据)');
+                    renderTable(getMockData());
+                    renderPagination(getMockData());
+                }
+            });
+        }
+
+        function renderTable(data) {
+            const rows = data.rows || [];
+            if (rows.length === 0) {
+                $('#reminderTableBody').html('<tr><td colspan="7" class="text-center text-muted py-4">暂无提醒数据</td></tr>');
+                return;
+            }
+
+            const typeMap = {
+                1: {name: '生日祝福', class: 'badge-danger', icon: 'bi-cake2'},
+                2: {name: '疫苗提醒', class: 'badge-warning', icon: 'bi-syringe'},
+                3: {name: '商品推荐', class: 'badge-success', icon: 'bi-box-seam'},
+                4: {name: '回访提醒', class: 'badge-info', icon: 'bi-telephone'}
+            };
+
+            const statusMap = {
+                0: {name: '待提醒', class: 'badge-danger'},
+                1: {name: '已提醒', class: 'badge-warning'},
+                2: {name: '已完成', class: 'badge-success'}
+            };
+
+            let html = '';
+            rows.forEach(function(r) {
+                const type = typeMap[r.reminderType] || {name: '其他', class: 'badge-secondary', icon: 'bi-bell'};
+                const status = statusMap[r.status] || {name: '未知', class: 'badge-secondary'};
+
+                html += `
+                    <tr>
+                        <td><input type="checkbox" class="form-check-input reminder-check" value="${r.id}"></td>
+                        <td><span class="badge ${type.class}"><i class="bi ${type.icon}"></i> ${type.name}</span></td>
+                        <td class="fw-bold">${r.title || '-'}</td>
+                        <td>
+                            <div>${r.memberName || '-'}</div>
+                            <div class="text-muted small">${r.memberPhone || '-'}</div>
+                        </td>
+                        <td>${r.reminderTime || '-'}</td>
+                        <td><span class="badge ${status.class}">${status.name}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-success action-btn" onclick="completeReminder(${r.id})" title="完成"><i class="bi bi-check-lg"></i></button>
+                            <button class="btn btn-sm btn-outline-warning action-btn" onclick="editReminder(${r.id})" title="编辑"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-outline-danger action-btn" onclick="deleteReminder(${r.id})" title="删除"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+            $('#reminderTableBody').html(html);
+        }
+
+        function renderPagination(data) {
+            const total = data.total || 0;
+            const pageNum = data.pageNum || 1;
+            const pages = data.pages || 1;
+
+            $('#pageInfo').text(`共 ${total} 条数据`);
+            if (pages <= 1) { $('#pagination').html(''); return; }
+
+            let html = '';
+            html += `<li class="page-item ${pageNum <= 1 ? 'disabled' : ''}"><a class="page-link" href="#" onclick="goPage(${pageNum - 1})"><i class="bi bi-chevron-left"></i></a></li>`;
+            for (let i = 1; i <= pages; i++) {
+                if (i === 1 || i === pages || (i >= pageNum - 2 && i <= pageNum + 2)) {
+                    html += `<li class="page-item ${i === pageNum ? 'active' : ''}"><a class="page-link" href="#" onclick="goPage(${i})">${i}</a></li>`;
+                }
+            }
+            html += `<li class="page-item ${pageNum >= pages ? 'disabled' : ''}"><a class="page-link" href="#" onclick="goPage(${pageNum + 1})"><i class="bi bi-chevron-right"></i></a></li>`;
+            $('#pagination').html(html);
+        }
+
+        function goPage(page) { currentPage = page; loadReminders(); return false; }
+        function searchReminders() { currentPage = 1; loadReminders(); }
+        function resetSearch() { $('#keyword').val(''); $('#reminderType').val(''); $('#status').val(''); currentPage = 1; loadReminders(); }
+        function completeReminder(id) { alert('提醒已标记为完成（演示模式）'); }
+        function editReminder(id) { alert('编辑提醒功能开发中...'); }
+
+        function deleteReminder(id) {
+            if (confirm('确定要删除该提醒吗？')) {
+                if (useMockData) {
+                    const index = mockReminders.findIndex(r => r.id === id);
+                    if (index >= 0) {
+                        mockReminders.splice(index, 1);
+                        alert('删除成功（演示模式）');
+                        loadReminders();
+                    }
+                }
+            }
+        }
+
+        $('#addReminderForm').submit(function(e) {
+            e.preventDefault();
+            alert('新建提醒功能开发中...');
+        });
+
+        loadReminders();
+    </script>
+</body>
+</html>
