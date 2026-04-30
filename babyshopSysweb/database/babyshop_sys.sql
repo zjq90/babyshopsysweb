@@ -450,3 +450,82 @@ INSERT INTO system_config (config_key, config_value, config_name, config_categor
 INSERT INTO receipt_template (template_name, template_type, header_text, footer_text, show_qrcode, qrcode_url, is_default, status) VALUES 
 ('默认销售小票', 1, '=== 宝宝乐园母婴生活馆 ===\n地址：北京市朝阳区建国路88号\n电话：010-88888888\n', '感谢您的光临！\n如有问题请联系我们\n关注公众号享更多优惠', 1, 'https://www.babyshop.com/wechat', 1, 1),
 ('默认退货小票', 2, '=== 宝宝乐园母婴生活馆 ===\n退货凭证\n地址：北京市朝阳区建国路88号\n电话：010-88888888\n', '如有问题请联系我们\n退货有效期：7天', 0, '', 1, 1);
+
+-- 过期商品表
+CREATE TABLE IF NOT EXISTS expired_product (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    batch_id BIGINT NOT NULL COMMENT '批次ID',
+    product_sku_id BIGINT NOT NULL COMMENT 'SKU ID',
+    product_id BIGINT NOT NULL COMMENT '商品ID',
+    product_name VARCHAR(200) COMMENT '商品名称',
+    sku_spec VARCHAR(200) COMMENT '规格描述',
+    batch_no VARCHAR(100) COMMENT '批次号',
+    expiry_date DATE COMMENT '保质期截止日期',
+    expired_date DATE COMMENT '实际过期日期（发现过期的日期）',
+    supplier VARCHAR(200) COMMENT '供应商',
+    quantity INT DEFAULT 0 COMMENT '过期总数量',
+    remaining_quantity INT DEFAULT 0 COMMENT '剩余未处理数量',
+    processed_quantity INT DEFAULT 0 COMMENT '已处理数量',
+    cost_price DECIMAL(10,2) COMMENT '成本价',
+    total_cost DECIMAL(10,2) COMMENT '总成本',
+    status TINYINT DEFAULT 1 COMMENT '状态：1待处理，0已完成',
+    is_processed TINYINT DEFAULT 0 COMMENT '是否已处理完成：0否，1是',
+    inventory_id BIGINT COMMENT '库存ID',
+    warehouse_id BIGINT COMMENT '仓库ID',
+    note TEXT COMMENT '备注',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_batch_id (batch_id),
+    INDEX idx_product_sku_id (product_sku_id),
+    INDEX idx_is_processed (is_processed),
+    INDEX idx_expired_date (expired_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='过期商品表';
+
+-- 过期产品处理记录表
+CREATE TABLE IF NOT EXISTS expired_product_process (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    process_no VARCHAR(50) NOT NULL UNIQUE COMMENT '处理单号',
+    expired_product_id BIGINT COMMENT '过期商品ID',
+    batch_id BIGINT COMMENT '批次ID',
+    product_sku_id BIGINT COMMENT 'SKU ID',
+    product_id BIGINT COMMENT '商品ID',
+    product_name VARCHAR(200) COMMENT '商品名称',
+    sku_spec VARCHAR(200) COMMENT '规格描述',
+    batch_no VARCHAR(100) COMMENT '批次号',
+    process_type TINYINT NOT NULL COMMENT '处理类型：1退回供应商，2销毁，3内部消耗，4捐赠，5其他',
+    process_type_name VARCHAR(50) COMMENT '处理类型名称',
+    quantity INT NOT NULL COMMENT '处理数量',
+    cost_price DECIMAL(10,2) COMMENT '成本价',
+    total_cost DECIMAL(10,2) COMMENT '总成本',
+    refund_amount DECIMAL(10,2) DEFAULT 0.00 COMMENT '退款金额（退回供应商时）',
+    supplier VARCHAR(200) COMMENT '供应商',
+    supplier_contact VARCHAR(100) COMMENT '供应商联系方式',
+    process_date DATE COMMENT '处理日期',
+    operator_id BIGINT COMMENT '操作人ID',
+    operator_name VARCHAR(100) COMMENT '操作人姓名',
+    status TINYINT DEFAULT 1 COMMENT '状态：1有效，0作废',
+    is_imported TINYINT DEFAULT 0 COMMENT '是否通过导入方式：0否，1是',
+    import_batch_no VARCHAR(50) COMMENT '导入批次号',
+    remark TEXT COMMENT '备注',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_process_no (process_no),
+    INDEX idx_expired_product_id (expired_product_id),
+    INDEX idx_batch_id (batch_id),
+    INDEX idx_process_type (process_type),
+    INDEX idx_process_date (process_date),
+    INDEX idx_import_batch_no (import_batch_no)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='过期产品处理记录表';
+
+-- 插入测试数据：过期商品
+INSERT INTO expired_product (batch_id, product_sku_id, product_id, product_name, sku_spec, batch_no, expiry_date, expired_date, supplier, quantity, remaining_quantity, processed_quantity, cost_price, total_cost, status, is_processed, inventory_id, warehouse_id) VALUES 
+(12, 17, 6, '嘉宝果泥', '', '20240501001', '2024-06-30', '2024-07-01', '嘉宝供应商D', 30, 10, 20, 18.00, 540.00, 1, 0, 12, 1);
+
+-- 插入测试数据：过期产品处理记录
+INSERT INTO expired_product_process (process_no, expired_product_id, batch_id, product_sku_id, product_id, product_name, sku_spec, batch_no, process_type, process_type_name, quantity, cost_price, total_cost, refund_amount, supplier, supplier_contact, process_date, operator_id, operator_name, status, is_imported, import_batch_no, remark) VALUES 
+('EP20240701000001', 1, 12, 17, 6, '嘉宝果泥', '', '20240501001', 1, '退回供应商', 10, 18.00, 180.00, 150.00, '嘉宝供应商D', '13800138001', '2024-07-02', 1, '管理员', 1, 0, NULL, '退回10瓶，退款150元'),
+('EP20240701000002', 1, 12, 17, 6, '嘉宝果泥', '', '20240501001', 2, '销毁', 10, 18.00, 180.00, 0.00, '嘉宝供应商D', '', '2024-07-02', 1, '管理员', 1, 0, NULL, '销毁10瓶过期果泥');
+
+-- 插入测试数据：保质期预警（已过期的批次）
+INSERT INTO expiry_alert (batch_id, product_sku_id, alert_level, days_remaining, alert_time, is_handled, handle_time, handle_note) VALUES 
+(12, 17, 2, 0, '2024-06-30 00:00:00', 1, '2024-07-01 10:00:00', '已过期，已生成过期商品记录');

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>过期产品处理 - 母婴店收银台系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            width: 250px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding-top: 20px;
+            z-index: 1000;
+        }
+        .sidebar-brand {
+            color: white; font-size: 24px; font-weight: 600;
+            padding: 20px; text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        .sidebar-nav .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 15px 25px;
+            transition: all 0.3s;
+        }
+        .sidebar-nav .nav-link:hover, .sidebar-nav .nav-link.active {
+            color: white; background: rgba(255,255,255,0.1);
+            border-left: 4px solid white;
+        }
+        .sidebar-nav .nav-link i { margin-right: 10px; }
+        .main-content { margin-left: 250px; padding: 20px; }
+        .top-nav {
+            background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px 30px; margin: -20px -20px 20px -20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .card { border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .card-header {
+            background: white; border-bottom: 1px solid #eee;
+            font-weight: 600; border-radius: 15px 15px 0 0 !important;
+        }
+        .table th { background: #f8f9fa; font-weight: 600; }
+        .modal-content { border-radius: 20px; border: none; }
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; border-radius: 20px 20px 0 0;
+        }
+        .modal-header .btn-close { filter: invert(1); }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; }
+        .btn-primary:hover { background: linear-gradient(135deg, #5568d9 0%, #653a91 100%); }
+        .stat-card {
+            background: white; border-radius: 15px; padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .stat-icon {
+            width: 50px; height: 50px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; color: white;
+        }
+        .stat-icon.primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .stat-icon.success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .stat-icon.warning { background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%); }
+        .stat-icon.danger { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        .stat-value { font-size: 28px; font-weight: 700; margin: 10px 0 5px; }
+        .stat-label { color: #6c757d; font-size: 14px; }
+        .badge-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .badge-success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .badge-warning { background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%); }
+        .badge-danger { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        .badge-info { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .nav-tabs .nav-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; border: none;
+        }
+        .nav-tabs .nav-link { border: none; color: #6c757d; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-brand"><i class="bi bi-cart-check"></i> 收银台系统</div>
+        <ul class="nav flex-column sidebar-nav">
+            <li class="nav-item"><a class="nav-link" th:href="@{/dashboard}"><i class="bi bi-speedometer2"></i> 仪表板</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/cashier}"><i class="bi bi-cash-stack"></i> 收银台</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/product}"><i class="bi bi-box-seam"></i> 商品管理</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/expiry-alert}"><i class="bi bi-exclamation-triangle"></i> 保质期预警</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/expired-product}"><i class="bi bi-archive"></i> 过期商品清单</a></li>
+            <li class="nav-item"><a class="nav-link active" th:href="@{/expired-process}"><i class="bi bi-journal-text"></i> 过期产品处理</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/config}"><i class="bi bi-gear"></i> 系统配置</a></li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="top-nav">
+            <div><h5 class="mb-0"><i class="bi bi-journal-text"></i> 过期产品处理</h5></div>
+            <div class="d-flex align-items-center">
+                <div class="dropdown">
+                    <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle me-2"></i>管理员
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/logout}"><i class="bi bi-box-arrow-right"></i> 退出登录</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-value text-primary" id="totalCount">0</div>
+                            <div class="stat-label">处理记录总数</div>
+                        </div>
+                        <div class="stat-icon primary">
+                            <i class="bi bi-journal-text"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-value text-success" id="totalQuantity">0</div>
+                            <div class="stat-label">已处理数量</div>
+                        </div>
+                        <div class="stat-icon success">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-value text-warning" id="returnCount">0</div>
+                            <div class="stat-label">退回供应商</div>
+                        </div>
+                        <div class="stat-icon warning">
+                            <i class="bi bi-arrow-return-left"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-value text-danger" id="totalRefund">¥0.00</div>
+                            <div class="stat-label">退款金额</div>
+                        </div>
+                        <div class="stat-icon danger">
+                            <i class="bi bi-currency-yen"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-ul"></i> 处理记录列表</span>
+                <div>
+                    <button class="btn btn-primary btn-sm me-2" onclick="refreshList()">
+                        <i class="bi bi-arrow-repeat"></i> 刷新
+                    </button>
+                    <button class="btn btn-success btn-sm me-2" onclick="showCreateModal()">
+                        <i class="bi bi-plus-circle"></i> 新增处理
+                    </button>
+                    <a href="/expired-process/import" class="btn btn-warning btn-sm me-2">
+                        <i class="bi bi-upload"></i> 批量导入
+                    </a>
+                    <a href="/expired-process/statistics" class="btn btn-info btn-sm">
+                        <i class="bi bi-bar-chart"></i> 统计报表
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-2">
+                        <select class="form-select" id="filterType" onchange="refreshList()">
+                            <option value="">全部类型</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" class="form-control" id="startDate" placeholder="开始日期">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="date" class="form-control" id="endDate" placeholder="结束日期">
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" id="searchKeyword" placeholder="搜索商品名称、批次号、处理单号..." onkeyup="if(event.keyCode==13) refreshList()">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-primary w-100" onclick="refreshList()">
+                            <i class="bi bi-search"></i> 搜索
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>处理单号</th>
+                                <th>商品名称</th>
+                                <th>规格</th>
+                                <th>批次号</th>
+                                <th>处理类型</th>
+                                <th>数量</th>
+                                <th>成本价</th>
+                                <th>总成本</th>
+                                <th>退款金额</th>
+                                <th>供应商</th>
+                                <th>处理日期</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="processTable">
+                            <tr>
+                                <td colspan="12" class="text-center text-muted py-5">
+                                    <i class="bi bi-hourglass-split" style="font-size: 48px;"></i>
+                                    <p class="mt-3">加载中...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="createModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> 新增过期产品处理</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">过期商品 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="expiredProductId" required>
+                                    <option value="">请选择过期商品</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">处理类型 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="processType" required>
+                                    <option value="">请选择处理类型</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">处理数量 <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="quantity" min="1" required>
+                                <small class="text-muted">剩余可处理数量：<span id="maxQuantity">0</span></small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">成本价</label>
+                                <input type="number" class="form-control" id="costPrice" step="0.01" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">总成本</label>
+                                <input type="number" class="form-control" id="totalCost" step="0.01" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">退款金额</label>
+                                <input type="number" class="form-control" id="refundAmount" step="0.01" value="0">
+                                <small class="text-muted">退回供应商时可填写退款金额</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">供应商</label>
+                                <input type="text" class="form-control" id="supplier" readonly>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">供应商联系方式</label>
+                                <input type="text" class="form-control" id="supplierContact">
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">备注</label>
+                                <textarea class="form-control" id="remark" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitCreate()">确认创建</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        var expiredProducts = [];
+        var processTypes = [];
+        
+        $(document).ready(function() {
+            loadProcessTypes();
+            loadExpiredProducts();
+            loadStatistics();
+            refreshList();
+        });
+        
+        function loadProcessTypes() {
+            $.get('/expired-process/api/process-types', function(res) {
+                if (res.code === 200) {
+                    processTypes = res.data;
+                    var html = '<option value="">全部类型</option>';
+                    res.data.forEach(function(item) {
+                        html += '<option value="' + item.code + '">' + item.name + '</option>';
+                    });
+                    $('#filterType').html(html);
+                    
+                    html = '<option value="">请选择处理类型</option>';
+                    res.data.forEach(function(item) {
+                        html += '<option value="' + item.code + '">' + item.name + '</option>';
+                    });
+                    $('#processType').html(html);
+                }
+            });
+        }
+        
+        function loadExpiredProducts() {
+            $.get('/expired-product/api/unhandled', function(res) {
+                if (res.code === 200) {
+                    expiredProducts = res.data;
+                    var html = '<option value="">请选择过期商品</option>';
+                    res.data.forEach(function(item) {
+                        html += '<option value="' + item.id + '">' + 
+                            (item.productName || '-') + 
+                            (item.skuSpec ? ' [' + item.skuSpec + ']' : '') + 
+                            ' - 批次:' + (item.batchNo || '-') + 
+                            ' - 剩余:' + item.remainingQuantity +
+                            '</option>';
+                    });
+                    $('#expiredProductId').html(html);
+                }
+            });
+        }
+        
+        $(document).on('change', '#expiredProductId', function() {
+            var id = $(this).val();
+            if (id) {
+                var product = expiredProducts.find(function(p) { return p.id == id; });
+                if (product) {
+                    $('#quantity').val(product.remainingQuantity);
+                    $('#quantity').attr('max', product.remainingQuantity);
+                    $('#maxQuantity').text(product.remainingQuantity);
+                    $('#costPrice').val(product.costPrice);
+                    $('#totalCost').val(product.totalCost);
+                    $('#supplier').val(product.supplier);
+                }
+            }
+        });
+        
+        $(document).on('change', '#quantity', function() {
+            var qty = parseInt($(this).val()) || 0;
+            var costPrice = parseFloat($('#costPrice').val()) || 0;
+            $('#totalCost').val((qty * costPrice).toFixed(2));
+        });
+        
+        function loadStatistics() {
+            $.get('/expired-process/api/stats', function(res) {
+                if (res.code === 200) {
+                    $('#totalCount').text(res.data.totalCount || 0);
+                    $('#totalQuantity').text(res.data.totalQuantity || 0);
+                    $('#returnCount').text(res.data.returnCount || 0);
+                    var refund = res.data.totalRefund;
+                    $('#totalRefund').text('¥' + (refund != null ? refund : '0.00'));
+                }
+            });
+        }
+        
+        function refreshList() {
+            var processType = $('#filterType').val();
+            var keyword = $('#searchKeyword').val();
+            var startDate = $('#startDate').val();
+            var endDate = $('#endDate').val();
+            
+            var url = '/expired-process/api/list?';
+            if (processType !== '') url += 'processType=' + processType + '&';
+            if (keyword) url += 'keyword=' + encodeURIComponent(keyword) + '&';
+            if (startDate) url += 'startDate=' + startDate + '&';
+            if (endDate) url += 'endDate=' + endDate + '&';
+            
+            $.get(url, function(res) {
+                if (res.code === 200) {
+                    renderTable(res.data);
+                }
+            });
+        }
+        
+        function renderTable(data) {
+            if (!data || data.length === 0) {
+                $('#processTable').html(`
+                    <tr>
+                        <td colspan="12" class="text-center text-muted py-5">
+                            <i class="bi bi-inbox" style="font-size: 48px;"></i>
+                            <p class="mt-3">暂无处理记录</p>
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+            
+            var html = '';
+            data.forEach(function(item) {
+                var typeBadge = getTypeBadge(item.processType);
+                
+                html += `
+                    <tr>
+                        <td><code>${item.processNo || '-'}</code></td>
+                        <td>${item.productName || '-'}</td>
+                        <td>${item.skuSpec || '-'}</td>
+                        <td><code>${item.batchNo || '-'}</code></td>
+                        <td>${typeBadge}</td>
+                        <td>${item.quantity || 0}</td>
+                        <td>¥${item.costPrice != null ? item.costPrice.toFixed(2) : '0.00'}</td>
+                        <td>¥${item.totalCost != null ? item.totalCost.toFixed(2) : '0.00'}</td>
+                        <td class="text-success">¥${item.refundAmount != null ? item.refundAmount.toFixed(2) : '0.00'}</td>
+                        <td>${item.supplier || '-'}</td>
+                        <td>${item.processDate || '-'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-info" onclick="viewDetail(${JSON.stringify(item).replace(/"/g, '&quot;')})">
+                                <i class="bi bi-eye"></i> 查看
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteProcess(${item.id})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            $('#processTable').html(html);
+        }
+        
+        function getTypeBadge(type) {
+            var badgeClass = 'badge bg-secondary';
+            var name = '未知';
+            
+            if (type === 1) { badgeClass = 'badge badge-warning'; name = '退回供应商'; }
+            else if (type === 2) { badgeClass = 'badge badge-danger'; name = '销毁'; }
+            else if (type === 3) { badgeClass = 'badge badge-info'; name = '内部消耗'; }
+            else if (type === 4) { badgeClass = 'badge badge-success'; name = '捐赠'; }
+            else if (type === 5) { badgeClass = 'badge bg-secondary'; name = '其他'; }
+            
+            return '<span class="' + badgeClass + '">' + name + '</span>';
+        }
+        
+        function showCreateModal() {
+            loadExpiredProducts();
+            $('#createForm')[0].reset();
+            $('#maxQuantity').text('0');
+            
+            var modal = new bootstrap.Modal(document.getElementById('createModal'));
+            modal.show();
+        }
+        
+        function viewDetail(item) {
+            alert('处理单号：' + (item.processNo || '-') + '\n' +
+                  '商品：' + (item.productName || '-') + '\n' +
+                  '规格：' + (item.skuSpec || '-') + '\n' +
+                  '批次：' + (item.batchNo || '-') + '\n' +
+                  '处理类型：' + (item.processTypeName || '-') + '\n' +
+                  '数量：' + (item.quantity || 0) + '\n' +
+                  '成本价：¥' + (item.costPrice != null ? item.costPrice.toFixed(2) : '0.00') + '\n' +
+                  '总成本：¥' + (item.totalCost != null ? item.totalCost.toFixed(2) : '0.00') + '\n' +
+                  '退款金额：¥' + (item.refundAmount != null ? item.refundAmount.toFixed(2) : '0.00') + '\n' +
+                  '供应商：' + (item.supplier || '-') + '\n' +
+                  '处理日期：' + (item.processDate || '-') + '\n' +
+                  '操作员：' + (item.operatorName || '-') + '\n' +
+                  '备注：' + (item.remark || '-'));
+        }
+        
+        function deleteProcess(id) {
+            if (confirm('确定要删除该处理记录吗？')) {
+                $.post('/expired-process/api/delete/' + id, function(res) {
+                    if (res.code === 200) {
+                        alert('删除成功！');
+                        loadStatistics();
+                        refreshList();
+                    } else {
+                        alert('删除失败：' + res.message);
+                    }
+                });
+            }
+        }
+        
+        function submitCreate() {
+            var expiredProductId = $('#expiredProductId').val();
+            var processType = $('#processType').val();
+            var quantity = parseInt($('#quantity').val());
+            
+            if (!expiredProductId) {
+                alert('请选择过期商品');
+                return;
+            }
+            
+            if (!processType) {
+                alert('请选择处理类型');
+                return;
+            }
+            
+            if (!quantity || quantity <= 0) {
+                alert('请输入有效的处理数量');
+                return;
+            }
+            
+            var product = expiredProducts.find(function(p) { return p.id == expiredProductId; });
+            if (!product) {
+                alert('商品信息获取失败');
+                return;
+            }
+            
+            var data = {
+                expiredProductId: parseInt(expiredProductId),
+                batchId: product.batchId,
+                productSkuId: product.productSkuId,
+                productId: product.productId,
+                productName: product.productName,
+                skuSpec: product.skuSpec,
+                batchNo: product.batchNo,
+                processType: parseInt(processType),
+                quantity: quantity,
+                costPrice: parseFloat($('#costPrice').val()) || 0,
+                totalCost: parseFloat($('#totalCost').val()) || 0,
+                refundAmount: parseFloat($('#refundAmount').val()) || 0,
+                supplier: $('#supplier').val(),
+                supplierContact: $('#supplierContact').val(),
+                remark: $('#remark').val()
+            };
+            
+            $.ajax({
+                url: '/expired-process/api/create',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(res) {
+                    if (res.code === 200) {
+                        alert('创建成功！');
+                        bootstrap.Modal.getInstance(document.getElementById('createModal')).hide();
+                        loadExpiredProducts();
+                        loadStatistics();
+                        refreshList();
+                    } else {
+                        alert('创建失败：' + res.message);
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

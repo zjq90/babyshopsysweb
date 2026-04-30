@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>过期产品处理统计 - 母婴店收银台系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            width: 250px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding-top: 20px;
+            z-index: 1000;
+        }
+        .sidebar-brand {
+            color: white; font-size: 24px; font-weight: 600;
+            padding: 20px; text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        .sidebar-nav .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 15px 25px;
+            transition: all 0.3s;
+        }
+        .sidebar-nav .nav-link:hover, .sidebar-nav .nav-link.active {
+            color: white; background: rgba(255,255,255,0.1);
+            border-left: 4px solid white;
+        }
+        .sidebar-nav .nav-link i { margin-right: 10px; }
+        .main-content { margin-left: 250px; padding: 20px; }
+        .top-nav {
+            background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px 30px; margin: -20px -20px 20px -20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .card { border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .card-header {
+            background: white; border-bottom: 1px solid #eee;
+            font-weight: 600; border-radius: 15px 15px 0 0 !important;
+        }
+        .table th { background: #f8f9fa; font-weight: 600; }
+        .stat-card {
+            background: white; border-radius: 15px; padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .stat-icon {
+            width: 60px; height: 60px; border-radius: 15px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; color: white;
+        }
+        .stat-icon.primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .stat-icon.success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .stat-icon.warning { background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%); }
+        .stat-icon.danger { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        .stat-value { font-size: 32px; font-weight: 700; margin: 10px 0 5px; }
+        .stat-label { color: #6c757d; font-size: 14px; }
+        .progress-bar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .chart-container {
+            background: white; border-radius: 15px; padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .legend-item { display: flex; align-items: center; margin-right: 20px; }
+        .legend-color { width: 16px; height: 16px; border-radius: 4px; margin-right: 8px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-brand"><i class="bi bi-cart-check"></i> 收银台系统</div>
+        <ul class="nav flex-column sidebar-nav">
+            <li class="nav-item"><a class="nav-link" th:href="@{/dashboard}"><i class="bi bi-speedometer2"></i> 仪表板</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/cashier}"><i class="bi bi-cash-stack"></i> 收银台</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/product}"><i class="bi bi-box-seam"></i> 商品管理</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/expiry-alert}"><i class="bi bi-exclamation-triangle"></i> 保质期预警</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/expired-product}"><i class="bi bi-archive"></i> 过期商品清单</a></li>
+            <li class="nav-item"><a class="nav-link active" th:href="@{/expired-process}"><i class="bi bi-journal-text"></i> 过期产品处理</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/config}"><i class="bi bi-gear"></i> 系统配置</a></li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="top-nav">
+            <div><h5 class="mb-0"><i class="bi bi-bar-chart"></i> 过期产品处理统计报表</h5></div>
+            <div class="d-flex align-items-center">
+                <div class="dropdown">
+                    <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle me-2"></i>管理员
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/logout}"><i class="bi bi-box-arrow-right"></i> 退出登录</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <label class="form-label">开始日期</label>
+                <input type="date" class="form-control" id="startDate">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">结束日期</label>
+                <input type="date" class="form-control" id="endDate">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <button class="btn btn-primary w-100" onclick="loadStatistics()">
+                    <i class="bi bi-search"></i> 查询
+                </button>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <a href="/expired-process" class="btn btn-secondary w-100">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+            </div>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-value text-primary" id="totalCount">0</div>
+                            <div class="stat-label">处理记录总数</div>
+                        </div>
+                        <div class="stat-icon primary">
+                            <i class="bi bi-journal-text"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-value text-success" id="totalQuantity">0</div>
+                            <div class="stat-label">已处理数量</div>
+                        </div>
+                        <div class="stat-icon success">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-value text-warning" id="totalCost">¥0.00</div>
+                            <div class="stat-label">损失成本总计</div>
+                        </div>
+                        <div class="stat-icon warning">
+                            <i class="bi bi-cash"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-value text-danger" id="totalRefund">¥0.00</div>
+                            <div class="stat-label">退回供应商退款</div>
+                        </div>
+                        <div class="stat-icon danger">
+                            <i class="bi bi-arrow-return-left"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-pie-chart"></i> 处理类型分布
+                    </div>
+                    <div class="card-body">
+                        <div id="typeChart" style="height: 300px;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-bar-chart"></i> 各类型数量统计
+                    </div>
+                    <div class="card-body">
+                        <div id="typeBarChart" style="height: 300px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-building"></i> 供应商统计（按退回数量排序）
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>供应商</th>
+                                        <th>退回数量</th>
+                                        <th>销毁数量</th>
+                                        <th>损失成本</th>
+                                        <th>退款金额</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="supplierTable">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="bi bi-hourglass-split"></i> 加载中...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-list-check"></i> 处理类型详情
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>处理类型</th>
+                                        <th>数量</th>
+                                        <th>占比</th>
+                                        <th>损失成本</th>
+                                        <th>退款金额</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="typeDetailTable">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="bi bi-hourglass-split"></i> 加载中...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        var today = new Date();
+        var firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+        
+        $('#startDate').val(formatDate(firstDay));
+        $('#endDate').val(formatDate(today));
+        
+        function formatDate(date) {
+            var year = date.getFullYear();
+            var month = String(date.getMonth() + 1).padStart(2, '0');
+            var day = String(date.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+        
+        $(document).ready(function() {
+            loadStatistics();
+        });
+        
+        function loadStatistics() {
+            var startDate = $('#startDate').val();
+            var endDate = $('#endDate').val();
+            
+            var url = '/expired-process/api/stats?';
+            if (startDate) url += 'startDate=' + startDate + '&';
+            if (endDate) url += 'endDate=' + endDate + '&';
+            
+            $.get(url, function(res) {
+                if (res.code === 200) {
+                    var data = res.data;
+                    $('#totalCount').text(data.totalCount || 0);
+                    $('#totalQuantity').text(data.totalQuantity || 0);
+                    $('#totalCost').text('¥' + (data.totalCost != null ? data.totalCost : '0.00'));
+                    $('#totalRefund').text('¥' + (data.totalRefund != null ? data.totalRefund : '0.00'));
+                }
+            });
+            
+            var typeUrl = '/expired-process/api/by-type?';
+            if (startDate) typeUrl += 'startDate=' + startDate + '&';
+            if (endDate) typeUrl += 'endDate=' + endDate + '&';
+            
+            $.get(typeUrl, function(res) {
+                if (res.code === 200) {
+                    renderTypeCharts(res.data);
+                    renderTypeDetailTable(res.data);
+                }
+            });
+            
+            var supplierUrl = '/expired-process/api/by-supplier?';
+            if (startDate) supplierUrl += 'startDate=' + startDate + '&';
+            if (endDate) supplierUrl += 'endDate=' + endDate + '&';
+            
+            $.get(supplierUrl, function(res) {
+                if (res.code === 200) {
+                    renderSupplierTable(res.data);
+                }
+            });
+        }
+        
+        function renderTypeCharts(data) {
+            if (!data || data.length === 0) {
+                $('#typeChart').html('<div class="text-center text-muted py-5"><i class="bi bi-inbox" style="font-size: 48px;"></i><p class="mt-3">暂无数据</p></div>');
+                $('#typeBarChart').html('<div class="text-center text-muted py-5"><i class="bi bi-inbox" style="font-size: 48px;"></i><p class="mt-3">暂无数据</p></div>');
+                return;
+            }
+            
+            var totalQuantity = data.reduce(function(sum, item) {
+                return sum + (item.quantity || 0);
+            }, 0);
+            
+            var colors = [
+                '#ff9966',
+                '#eb3349',
+                '#4facfe',
+                '#11998e',
+                '#6c757d'
+            ];
+            
+            var pieHtml = '<div class="d-flex flex-wrap justify-content-center align-items-center" style="height: 100%;">';
+            var currentAngle = 0;
+            
+            data.forEach(function(item, index) {
+                var qty = item.quantity || 0;
+                var percentage = totalQuantity > 0 ? (qty / totalQuantity * 100).toFixed(1) : 0;
+                var color = colors[index % colors.length];
+                
+                pieHtml += '<div class="legend-item m-2">';
+                pieHtml += '<div class="legend-color" style="background: ' + color + ';"></div>';
+                pieHtml += '<span>' + item.processTypeName + ': ' + qty + ' (' + percentage + '%)</span>';
+                pieHtml += '</div>';
+            });
+            
+            pieHtml += '</div>';
+            pieHtml += '<div class="mt-3">';
+            
+            data.forEach(function(item, index) {
+                var qty = item.quantity || 0;
+                var percentage = totalQuantity > 0 ? (qty / totalQuantity * 100).toFixed(1) : 0;
+                var color = colors[index % colors.length];
+                
+                pieHtml += '<div class="mb-2">';
+                pieHtml += '<div class="d-flex justify-content-between mb-1">';
+                pieHtml += '<small>' + item.processTypeName + '</small>';
+                pieHtml += '<small>' + qty + ' (' + percentage + '%)</small>';
+                pieHtml += '</div>';
+                pieHtml += '<div class="progress" style="height: 8px;">';
+                pieHtml += '<div class="progress-bar" style="width: ' + percentage + '%; background: ' + color + ';"></div>';
+                pieHtml += '</div>';
+                pieHtml += '</div>';
+            });
+            
+            pieHtml += '</div>';
+            
+            $('#typeChart').html(pieHtml);
+            
+            var barHtml = '<div style="height: 100%; display: flex; align-items: flex-end; justify-content: space-around; padding: 0 20px;">';
+            var maxQty = Math.max.apply(null, data.map(function(item) { return item.quantity || 0; }));
+            
+            data.forEach(function(item, index) {
+                var qty = item.quantity || 0;
+                var height = maxQty > 0 ? (qty / maxQty * 200) : 0;
+                var color = colors[index % colors.length];
+                
+                barHtml += '<div class="d-flex flex-column align-items-center">';
+                barHtml += '<div class="mb-1"><strong>' + qty + '</strong></div>';
+                barHtml += '<div style="width: 50px; height: ' + height + 'px; background: ' + color + '; border-radius: 8px 8px 0 0;"></div>';
+                barHtml += '<div class="mt-2" style="font-size: 12px; max-width: 70px; text-align: center;">' + item.processTypeName + '</div>';
+                barHtml += '</div>';
+            });
+            
+            barHtml += '</div>';
+            $('#typeBarChart').html(barHtml);
+        }
+        
+        function renderTypeDetailTable(data) {
+            if (!data || data.length === 0) {
+                $('#typeDetailTable').html('<tr><td colspan="5" class="text-center text-muted py-4"><i class="bi bi-inbox"></i> 暂无数据</td></tr>');
+                return;
+            }
+            
+            var totalQuantity = data.reduce(function(sum, item) {
+                return sum + (item.quantity || 0);
+            }, 0);
+            
+            var typeColors = {
+                '退回供应商': 'badge-warning',
+                '销毁': 'badge-danger',
+                '内部消耗': 'badge-info',
+                '捐赠': 'badge-success',
+                '其他': 'bg-secondary'
+            };
+            
+            var html = '';
+            data.forEach(function(item) {
+                var qty = item.quantity || 0;
+                var percentage = totalQuantity > 0 ? (qty / totalQuantity * 100).toFixed(1) : 0;
+                var badgeClass = typeColors[item.processTypeName] || 'bg-secondary';
+                
+                html += '<tr>';
+                html += '<td><span class="badge ' + badgeClass + '">' + item.processTypeName + '</span></td>';
+                html += '<td>' + qty + '</td>';
+                html += '<td>';
+                html += '<div class="progress" style="height: 6px;">';
+                html += '<div class="progress-bar" style="width: ' + percentage + '%;"></div>';
+                html += '</div>';
+                html += '<small class="text-muted">' + percentage + '%</small>';
+                html += '</td>';
+                html += '<td>¥' + (item.totalCost != null ? item.totalCost : '0.00') + '</td>';
+                html += '<td class="text-success">¥' + (item.refundAmount != null ? item.refundAmount : '0.00') + '</td>';
+                html += '</tr>';
+            });
+            
+            $('#typeDetailTable').html(html);
+        }
+        
+        function renderSupplierTable(data) {
+            if (!data || data.length === 0) {
+                $('#supplierTable').html('<tr><td colspan="5" class="text-center text-muted py-4"><i class="bi bi-inbox"></i> 暂无数据</td></tr>');
+                return;
+            }
+            
+            data.sort(function(a, b) {
+                return (b.returnQuantity || 0) - (a.returnQuantity || 0);
+            });
+            
+            var html = '';
+            data.forEach(function(item) {
+                html += '<tr>';
+                html += '<td>' + (item.supplier || '-') + '</td>';
+                html += '<td class="text-warning">' + (item.returnQuantity || 0) + '</td>';
+                html += '<td class="text-danger">' + (item.destroyQuantity || 0) + '</td>';
+                html += '<td>¥' + (item.totalCost != null ? item.totalCost : '0.00') + '</td>';
+                html += '<td class="text-success">¥' + (item.refundAmount != null ? item.refundAmount : '0.00') + '</td>';
+                html += '</tr>';
+            });
+            
+            $('#supplierTable').html(html);
+        }
+    </script>
+</body>
+</html>

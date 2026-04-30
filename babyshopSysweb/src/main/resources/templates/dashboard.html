@@ -155,8 +155,18 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link disabled" style="cursor: not-allowed; opacity: 0.6;" href="#" title="即将上线">
-                    <i class="bi bi-exclamation-triangle"></i> 保质期预警 <span class="badge bg-secondary">即将上线</span>
+                <a class="nav-link" th:href="@{/expiry-alert}">
+                    <i class="bi bi-exclamation-triangle"></i> 保质期预警
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/expired-product}">
+                    <i class="bi bi-archive"></i> 过期商品清单
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/expired-process}">
+                    <i class="bi bi-journal-text"></i> 过期产品处理
                 </a>
             </li>
             <li class="nav-item">

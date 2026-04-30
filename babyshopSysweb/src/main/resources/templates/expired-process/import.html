@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>批量导入过期产品处理 - 母婴店收银台系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            width: 250px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding-top: 20px;
+            z-index: 1000;
+        }
+        .sidebar-brand {
+            color: white; font-size: 24px; font-weight: 600;
+            padding: 20px; text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        .sidebar-nav .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 15px 25px;
+            transition: all 0.3s;
+        }
+        .sidebar-nav .nav-link:hover, .sidebar-nav .nav-link.active {
+            color: white; background: rgba(255,255,255,0.1);
+            border-left: 4px solid white;
+        }
+        .sidebar-nav .nav-link i { margin-right: 10px; }
+        .main-content { margin-left: 250px; padding: 20px; }
+        .top-nav {
+            background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px 30px; margin: -20px -20px 20px -20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .card { border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .card-header {
+            background: white; border-bottom: 1px solid #eee;
+            font-weight: 600; border-radius: 15px 15px 0 0 !important;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; }
+        .btn-primary:hover { background: linear-gradient(135deg, #5568d9 0%, #653a91 100%); }
+        .badge-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .badge-success { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+        .badge-warning { background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%); }
+        .badge-danger { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        .badge-info { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .table th { background: #f8f9fa; font-weight: 600; }
+        .drop-area {
+            border: 2px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .drop-area:hover {
+            background: rgba(102, 126, 234, 0.1);
+            border-color: #5568d9;
+        }
+        .drop-area.dragover {
+            background: rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+        .drop-area i {
+            font-size: 48px;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-brand"><i class="bi bi-cart-check"></i> 收银台系统</div>
+        <ul class="nav flex-column sidebar-nav">
+            <li class="nav-item"><a class="nav-link" th:href="@{/dashboard}"><i class="bi bi-speedometer2"></i> 仪表板</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/cashier}"><i class="bi bi-cash-stack"></i> 收银台</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/product}"><i class="bi bi-box-seam"></i> 商品管理</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/expiry-alert}"><i class="bi bi-exclamation-triangle"></i> 保质期预警</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/expired-product}"><i class="bi bi-archive"></i> 过期商品清单</a></li>
+            <li class="nav-item"><a class="nav-link active" th:href="@{/expired-process}"><i class="bi bi-journal-text"></i> 过期产品处理</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/config}"><i class="bi bi-gear"></i> 系统配置</a></li>
+        </ul>
+    </div>
+    
+    <div class="main-content">
+        <div class="top-nav">
+            <div>
+                <h5 class="mb-0">
+                    <i class="bi bi-journal-text"></i> 过期产品处理
+                    <small class="text-muted">/ 批量导入</small>
+                </h5>
+            </div>
+            <div class="d-flex align-items-center">
+                <a href="/expired-process" class="btn btn-outline-secondary btn-sm me-2">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+                <div class="dropdown">
+                    <a class="nav-link dropdown-toggle text-dark" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle me-2"></i>管理员
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/logout}"><i class="bi bi-box-arrow-right"></i> 退出登录</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="bi bi-upload"></i> 导入方式
+                    </div>
+                    <div class="card-body">
+                        <div class="drop-area" id="dropArea">
+                            <i class="bi bi-cloud-upload"></i>
+                            <h5 class="mt-3">拖拽文件到此处</h5>
+                            <p class="text-muted">或点击选择文件</p>
+                            <p class="text-muted small">支持 .json 格式文件</p>
+                            <input type="file" id="fileInput" accept=".json" style="display: none;">
+                            <button class="btn btn-primary btn-sm mt-2" onclick="document.getElementById('fileInput').click()">
+                                <i class="bi bi-file-earmark"></i> 选择文件
+                            </button>
+                        </div>
+                        
+                        <hr>
+                        
+                        <h6 class="mb-3"><i class="bi bi-plus-circle"></i> 手动添加</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm" id="manualTable">
+                                <thead>
+                                    <tr>
+                                        <th>商品名称</th>
+                                        <th>处理类型</th>
+                                        <th>数量</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="manualTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm" onclick="showAddManualModal()">
+                            <i class="bi bi-plus"></i> 添加一行
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-eye"></i> 预览数据</span>
+                        <span class="badge bg-secondary" id="previewCount">0 条记录</span>
+                    </div>
+                    <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                        <table class="table table-sm" id="previewTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>商品名称</th>
+                                    <th>处理类型</th>
+                                    <th>数量</th>
+                                    <th>供应商</th>
+                                </tr>
+                            </thead>
+                            <tbody id="previewTableBody">
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        暂无数据
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-info-circle"></i> 操作说明
+                    </div>
+                    <div class="card-body">
+                        <h6>JSON 格式示例：</h6>
+                        <pre class="bg-light p-3 rounded small" style="font-size: 12px;">
+[
+  {
+    "productName": "嘉宝果泥",
+    "skuSpec": "",
+    "batchNo": "20240501001",
+    "processType": 1,
+    "quantity": 10,
+    "costPrice": 18.00,
+    "refundAmount": 15.00,
+    "supplier": "嘉宝供应商D",
+    "remark": "退回供应商"
+  }
+]
+                        </pre>
+                        <h6 class="mt-3">处理类型说明：</h6>
+                        <ul class="small text-muted">
+                            <li><span class="badge badge-warning">1</span> 退回供应商</li>
+                            <li><span class="badge badge-danger">2</span> 销毁</li>
+                            <li><span class="badge badge-info">3</span> 内部消耗</li>
+                            <li><span class="badge badge-success">4</span> 捐赠</li>
+                            <li><span class="badge bg-secondary">5</span> 其他</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4">
+            <button class="btn btn-outline-secondary me-2" onclick="clearData()">
+                <i class="bi bi-trash"></i> 清空数据
+            </button>
+            <button class="btn btn-success btn-lg" onclick="submitImport()">
+                <i class="bi bi-check-circle"></i> 确认导入
+            </button>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="addManualModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> 添加处理记录</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addManualForm">
+                        <div class="mb-3">
+                            <label class="form-label">商品名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="manualProductName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">规格</label>
+                            <input type="text" class="form-control" id="manualSkuSpec">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">批次号</label>
+                            <input type="text" class="form-control" id="manualBatchNo">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">处理类型 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="manualProcessType" required>
+                                <option value="">请选择</option>
+                                <option value="1">退回供应商</option>
+                                <option value="2">销毁</option>
+                                <option value="3">内部消耗</option>
+                                <option value="4">捐赠</option>
+                                <option value="5">其他</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">数量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="manualQuantity" min="1" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">成本价</label>
+                            <input type="number" class="form-control" id="manualCostPrice" step="0.01" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">退款金额</label>
+                            <input type="number" class="form-control" id="manualRefundAmount" step="0.01" value="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">供应商</label>
+                            <input type="text" class="form-control" id="manualSupplier">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">备注</label>
+                            <textarea class="form-control" id="manualRemark" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="addManualRow()">确认添加</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        var importData = [];
+        
+        $(document).ready(function() {
+            var dropArea = document.getElementById('dropArea');
+            var fileInput = document.getElementById('fileInput');
+            
+            dropArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('dragover');
+            });
+            
+            dropArea.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                this.classList.remove('dragover');
+            });
+            
+            dropArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('dragover');
+                var files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', function(e) {
+                if (this.files.length > 0) {
+                    handleFile(this.files[0]);
+                }
+            });
+        });
+        
+        function handleFile(file) {
+            if (file.type !== 'application/json' && !file.name.endsWith('.json')) {
+                alert('请上传 JSON 格式文件');
+                return;
+            }
+            
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    var data = JSON.parse(e.target.result);
+                    if (Array.isArray(data)) {
+                        importData = importData.concat(data);
+                        updatePreview();
+                        alert('成功加载 ' + data.length + ' 条记录');
+                    } else {
+                        alert('JSON 格式错误，请提供数组格式');
+                    }
+                } catch (err) {
+                    alert('JSON 解析错误：' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        function showAddManualModal() {
+            $('#addManualForm')[0].reset();
+            var modal = new bootstrap.Modal(document.getElementById('addManualModal'));
+            modal.show();
+        }
+        
+        function addManualRow() {
+            var productName = $('#manualProductName').val();
+            var processType = $('#manualProcessType').val();
+            var quantity = parseInt($('#manualQuantity').val());
+            
+            if (!productName) {
+                alert('请输入商品名称');
+                return;
+            }
+            if (!processType) {
+                alert('请选择处理类型');
+                return;
+            }
+            if (!quantity || quantity <= 0) {
+                alert('请输入有效的数量');
+                return;
+            }
+            
+            var item = {
+                productName: productName,
+                skuSpec: $('#manualSkuSpec').val(),
+                batchNo: $('#manualBatchNo').val(),
+                processType: parseInt(processType),
+                quantity: quantity,
+                costPrice: parseFloat($('#manualCostPrice').val()) || 0,
+                refundAmount: parseFloat($('#manualRefundAmount').val()) || 0,
+                supplier: $('#manualSupplier').val(),
+                remark: $('#manualRemark').val()
+            };
+            
+            importData.push(item);
+            updatePreview();
+            
+            bootstrap.Modal.getInstance(document.getElementById('addManualModal')).hide();
+        }
+        
+        function updatePreview() {
+            $('#previewCount').text(importData.length + ' 条记录');
+            
+            if (importData.length === 0) {
+                $('#previewTableBody').html(`
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            暂无数据
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+            
+            var typeNames = ['', '退回供应商', '销毁', '内部消耗', '捐赠', '其他'];
+            var html = '';
+            importData.forEach(function(item, index) {
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${item.productName || '-'}</td>
+                        <td>${typeNames[item.processType] || '未知'}</td>
+                        <td>${item.quantity || 0}</td>
+                        <td>${item.supplier || '-'}</td>
+                    </tr>
+                `;
+            });
+            
+            $('#previewTableBody').html(html);
+        }
+        
+        function clearData() {
+            if (importData.length > 0 && !confirm('确定要清空所有数据吗？')) {
+                return;
+            }
+            importData = [];
+            updatePreview();
+        }
+        
+        function submitImport() {
+            if (importData.length === 0) {
+                alert('没有可导入的数据');
+                return;
+            }
+            
+            if (!confirm('确定要导入 ' + importData.length + ' 条记录吗？')) {
+                return;
+            }
+            
+            $.ajax({
+                url: '/expired-process/api/import',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(importData),
+                success: function(res) {
+                    if (res.code === 200) {
+                        alert(res.message);
+                        importData = [];
+                        updatePreview();
+                    } else {
+                        alert('导入失败：' + res.message);
+                    }
+                },
+                error: function() {
+                    alert('导入失败，请重试');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

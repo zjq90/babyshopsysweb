@@ -150,10 +150,6 @@
                             <jar>${project.build.directory}/${project.build.finalName}.jar</jar>
                             <outfile>${project.build.directory}/babyshop-cashier.exe</outfile>
                             <downloadUrl>https://adoptium.net/temurin/releases/?version=8</downloadUrl>
-                            <classPath>
-                                <mainClass>com.babyshop.BabyshopCashierApplication</mainClass>
-                                <preCp>anything</preCp>
-                            </classPath>
                             <jre>
                                 <minVersion>1.8.0</minVersion>
                                 <jdkPreference>preferJre</jdkPreference>
@@ -172,13 +168,10 @@
                                 <originalFilename>babyshop-cashier.exe</originalFilename>
                             </versionInfo>
                             <errTitle>母婴店收银台系统</errTitle>
-                            <cmdLine></cmdLine>
                             <chdir>.</chdir>
                             <priority>normal</priority>
                             <stayAlive>false</stayAlive>
                             <restartOnCrash>false</restartOnCrash>
-                            <manifest></manifest>
-                            <icon></icon>
                         </configuration>
                     </execution>
                 </executions>
